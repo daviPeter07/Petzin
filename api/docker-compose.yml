@@ -1,7 +1,3 @@
-# Sobe a API e o banco isoladamente: docker compose up --build  (dentro de api/)
-#   API      → http://localhost:3333/api/v1
-#   Swagger  → http://localhost:3333/api/docs
-# Os valores padrão abaixo são de desenvolvimento; sobrescreva com um arquivo .env.
 name: petzin-api
 
 services:
