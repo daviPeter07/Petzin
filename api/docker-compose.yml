@@ -1,0 +1,48 @@
+# Sobe a API e o banco isoladamente: docker compose up --build  (dentro de api/)
+#   API      → http://localhost:3333/api/v1
+#   Swagger  → http://localhost:3333/api/docs
+# Os valores padrão abaixo são de desenvolvimento; sobrescreva com um arquivo .env.
+name: petzin-api
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-petzin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-petzin}
+      POSTGRES_DB: ${POSTGRES_DB:-petzin}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+      API_PREFIX: api/v1
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      HOTEL_TIMEZONE: ${HOTEL_TIMEZONE:-America/Manaus}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-petzin}:${POSTGRES_PASSWORD:-petzin}@db:5432/${POSTGRES_DB:-petzin}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-access-secret-troque-em-producao-0000000000}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-troque-em-producao-000000000}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+    ports:
+      - '${API_PORT:-3333}:3333'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

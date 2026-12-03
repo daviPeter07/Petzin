@@ -1,0 +1,290 @@
+# PetzIn — API
+
+API REST do sistema de hospedagem de pets PetzIn: tutores, pets, histórico médico, canis, diária e reservas
+sem overbooking.
+
+- **Base URL:** `http://localhost:3333/api/v1`
+- **Swagger:** `http://localhost:3333/api/docs`
+
+Arquitetura detalhada em [`../docs/arquitetura.md`](../docs/arquitetura.md) e modelagem em
+[`../docs/analise-e-modelagem.md`](../docs/analise-e-modelagem.md).
+
+## Sumário
+
+- [Rodar com Docker](#rodar-com-docker)
+- [Rodar em modo desenvolvimento](#rodar-em-modo-desenvolvimento)
+- [Variáveis de ambiente](#variáveis-de-ambiente)
+- [Scripts](#scripts)
+- [Testes](#testes)
+- [Tecnologias](#tecnologias)
+- [Estrutura](#estrutura)
+- [Autenticação](#autenticação)
+- [Rotas](#rotas)
+- [Erros](#erros)
+
+## Rodar com Docker
+
+Pré-requisito: [Docker](https://docs.docker.com/get-docker/) com Docker Compose v2.
+
+```bash
+cd api
+docker compose up --build
+```
+
+Sobe o PostgreSQL e a API. Na subida, a API aplica as migrations e cria os 15 canis e a diária inicial
+(R$ 70,00). Pronto quando `docker compose ps` mostrar os dois serviços como `healthy`:
+
+```bash
+curl http://localhost:3333/api/v1/health
+# {"status":"ok","database":"ok","timestamp":"..."}
+```
+
+Não é preciso criar `.env` para rodar com Docker: o compose já traz valores de desenvolvimento.
+Para mudar portas ou segredos, crie um `.env` (veja [Variáveis de ambiente](#variáveis-de-ambiente)).
+
+Para parar: `docker compose down` (adicione `-v` para apagar também os dados do banco).
+
+## Rodar em modo desenvolvimento
+
+Pré-requisitos: Node.js 24+ e Docker (só para o banco).
+
+```bash
+cd api
+cp .env.example .env              # 1. variáveis de ambiente
+npm install                       # 2. dependências
+docker compose up -d db           # 3. PostgreSQL na porta 5432
+npm run prisma:deploy             # 4. aplica as migrations
+npm run prisma:seed               # 5. 15 canis + diária inicial
+npm run start:dev                 # 6. API em http://localhost:3333 com hot reload
+```
+
+> Se a porta 5432 já estiver em uso, troque `POSTGRES_PORT` e a porta da `DATABASE_URL` no `.env`.
+
+## Variáveis de ambiente
+
+Validadas no boot com Joi: a API não sobe com configuração faltando ou inválida.
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `NODE_ENV` | `development` | `development`, `production` ou `test` |
+| `PORT` | `3333` | Porta HTTP |
+| `API_PREFIX` | `api/v1` | Prefixo das rotas |
+| `API_DOCS_PATH` | `api/docs` | Caminho do Swagger |
+| `SWAGGER_ENABLED` | `true` | Liga/desliga o Swagger |
+| `CORS_ORIGINS` | `http://localhost:3000` | Origens permitidas, separadas por vírgula |
+| `HOTEL_TIMEZONE` | `America/Manaus` | Fuso usado para calcular "hoje" nas regras de reserva |
+| `DATABASE_URL` | — | Conexão PostgreSQL (**obrigatória**) |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` / `POSTGRES_PORT` | `petzin` / `petzin` / `petzin` / `5432` | Usadas pelo docker-compose |
+| `JWT_SECRET` | — | Segredo do access token, mín. 32 caracteres (**obrigatória**) |
+| `JWT_REFRESH_SECRET` | — | Segredo do refresh token, mín. 32 caracteres (**obrigatória**) |
+| `JWT_EXPIRES_IN` | `1d` | Validade do access token |
+| `JWT_REFRESH_EXPIRES_IN` | `7d` | Validade do refresh token |
+
+Em produção, gere os segredos com `openssl rand -hex 32`.
+
+## Scripts
+
+| Comando | O que faz |
+|---|---|
+| `npm run start:dev` | API com hot reload |
+| `npm run build` / `npm run start:prod` | Build e execução de produção |
+| `npm run prisma:migrate -- --name <nome>` | Cria e aplica uma migration (desenvolvimento) |
+| `npm run prisma:deploy` | Aplica migrations pendentes |
+| `npm run prisma:seed` | Seed idempotente (canis e diária) |
+| `npm run prisma:generate` | Gera o Prisma Client |
+| `npm run prisma:studio` | Interface visual do banco |
+| `npm test` | Testes de unidade |
+| `npm run test:e2e` | Testes e2e contra o PostgreSQL |
+| `npm run test:cov` | Cobertura dos testes de unidade |
+| `npm run lint` / `npm run typecheck` | ESLint e checagem de tipos |
+
+## Testes
+
+```bash
+npm test                    # unidade: não precisa de banco
+docker compose up -d db     # e2e: precisa do PostgreSQL no ar
+npm run test:e2e
+```
+
+Os testes ficam dentro de cada módulo, em `test/unit` e `test/e2e`. Os e2e sobem a aplicação inteira
+contra um PostgreSQL real e rodam em série; cada suíte limpa as tabelas que usa. Destaques:
+
+- todos os códigos de erro das rotas (400, 401, 404, 409, 422);
+- reservas simultâneas disputando os últimos canis: exatamente a capacidade é aceita, o resto recebe `HOTEL_FULL`;
+- o mesmo pet reservado duas vezes em paralelo: só uma reserva é criada;
+- dia de saída liberando o canil para uma entrada no mesmo dia.
+
+## Tecnologias
+
+| Tecnologia | Por quê |
+|---|---|
+| **NestJS 11** | Estrutura modular, injeção de dependência e guards/pipes/filters globais: autenticação, validação e tratamento de erros ficam em um lugar só, não repetidos em cada rota. |
+| **Prisma 6** | Client tipado a partir do schema e migrations versionadas. O que o Prisma não declara (`EXCLUDE`, `CHECK`, triggers) vai em migrations SQL escritas à mão. |
+| **PostgreSQL 17** | `daterange` + `EXCLUDE USING gist` permitem que o próprio banco recuse reservas sobrepostas — a regra central do desafio. Advisory locks resolvem a concorrência sem tabelas extras. |
+| **class-validator** | Validação declarativa dos DTOs, com erros por campo. |
+| **Joi** | Validação das variáveis de ambiente no boot. |
+| **Passport + JWT + bcrypt** | Autenticação stateless com access e refresh token; senhas com hash. |
+| **Swagger** | Documentação interativa gerada a partir do código. |
+| **Jest + Supertest** | Testes de unidade e e2e contra banco real. |
+| **Docker** | Um comando sobe banco e API com a mesma configuração em qualquer máquina. |
+
+## Estrutura
+
+```
+api/
+├── prisma/
+│   ├── schema.prisma
+│   ├── migrations/              migrations versionadas (inclui SQL escrito à mão)
+│   └── seed.ts                  15 canis + diária inicial
+├── src/
+│   ├── main.ts
+│   ├── app.module.ts
+│   ├── config/                  app.config · env.validation · swagger.config
+│   ├── prisma/                  PrismaModule · PrismaService
+│   ├── common/                  exceptions · filters · pipes · decorators · dto · test
+│   ├── utils/                   constants · functions · helpers
+│   └── modules/v1/
+│       ├── auth/  health/  owners/  pets/  health-records/
+│       ├── kennels/  daily-rates/  availability/  reservations/
+│       └── <módulo>/test/{unit,e2e}/
+├── Dockerfile
+├── docker-compose.yml
+└── .env.example
+```
+
+Imports entre pastas usam o alias `@/` (= `src/`).
+
+## Autenticação
+
+Todas as rotas são privadas, exceto `register`, `login`, `refresh` e `health`.
+
+```bash
+# 1. cadastro (ou login) → devolve accessToken e refreshToken
+curl -X POST http://localhost:3333/api/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Ana Souza","email":"ana@petzin.com","password":"senha-segura"}'
+
+# 2. use o accessToken nas demais rotas
+curl http://localhost:3333/api/v1/owners -H 'Authorization: Bearer <accessToken>'
+```
+
+No Swagger, clique em **Authorize** e cole o `accessToken`.
+
+## Rotas
+
+Prefixo: `/api/v1`. Listagens aceitam `page` e `pageSize` e devolvem `{ items, total, page, pageSize }`.
+
+### Auth e saúde
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/auth/register` | Cadastra usuário e devolve os tokens (público) |
+| `POST` | `/auth/login` | Autentica e devolve os tokens (público) |
+| `POST` | `/auth/refresh` | Renova os tokens (público) |
+| `POST` | `/auth/logout` | Encerra a sessão |
+| `GET` | `/auth/me` | Usuário autenticado |
+| `GET` | `/health` | Estado da API e do banco (público) |
+
+### Tutores
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/owners?search=` | Lista tutores (busca por nome ou telefone) |
+| `POST` | `/owners` | Cadastra tutor (`name`, `phone`) |
+| `GET` | `/owners/:id` | Tutor com seus pets |
+| `PATCH` | `/owners/:id` | Atualiza tutor — ex.: o novo telefone do Carlos |
+| `DELETE` | `/owners/:id` | Remove tutor sem pets (`409 OWNER_HAS_PETS`) |
+
+### Pets e histórico médico
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/pets?search=&species=&ownerId=` | Lista pets |
+| `POST` | `/pets` | Cadastra pet (`ownerId`, `name`, `species`, `breed?`) |
+| `GET` | `/pets/:id` | Pet com tutor |
+| `PATCH` | `/pets/:id` | Atualiza pet |
+| `DELETE` | `/pets/:id` | Remove pet sem reservas (`409 PET_HAS_RESERVATIONS`) |
+| `GET` | `/pets/:id/reservations` | Hospedagens do pet |
+| `GET` | `/pets/:id/health-records?type=` | **Histórico médico do pet**, mais recente primeiro |
+| `POST` | `/pets/:id/health-records` | Registra vacina, consulta, medicação, alergia ou observação |
+| `DELETE` | `/pets/:id/health-records/:recordId` | Remove um registro |
+
+### Canis, diária e disponibilidade
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/kennels` | Os 15 canis, com ocupação de hoje |
+| `PATCH` | `/kennels/:id` | Ativa/desativa (`409 KENNEL_HAS_RESERVATIONS` se houver reserva em andamento ou futura) |
+| `GET` | `/daily-rates/current` | Diária atual |
+| `GET` | `/daily-rates` | Histórico de diárias |
+| `POST` | `/daily-rates` | Define nova diária (não altera reservas existentes) |
+| `GET` | `/availability?checkIn=&checkOut=` | Canis livres, diárias e valor da estadia |
+
+### Reservas
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/reservations?from=&to=&ownerId=&petId=&status=` | Lista reservas |
+| `GET` | `/reservations/:id` | Detalhe da reserva |
+| `POST` | `/reservations` | Cria reserva |
+| `PATCH` | `/reservations/:id/cancel` | Cancela (só antes da entrada) |
+
+Criar reserva:
+
+```bash
+curl -X POST http://localhost:3333/api/v1/reservations \
+  -H 'Authorization: Bearer <accessToken>' -H 'Content-Type: application/json' \
+  -d '{"ownerId":"<id>","petIds":["<rex>","<bolinha>"],"checkIn":"2026-12-10","checkOut":"2026-12-15"}'
+```
+
+```json
+{
+  "id": "…",
+  "status": "CONFIRMED",
+  "checkIn": "2026-12-10",
+  "checkOut": "2026-12-15",
+  "nights": 5,
+  "dailyRate": "70.00",
+  "totalAmount": "350.00",
+  "kennel": { "id": "…", "number": 1 },
+  "owner": { "id": "…", "name": "Carlos Almeida", "phone": "11999999999" },
+  "pets": [
+    { "id": "…", "name": "Bolinha", "species": "DOG", "breed": "Poodle" },
+    { "id": "…", "name": "Rex", "species": "DOG", "breed": "Labrador" }
+  ]
+}
+```
+
+O canil é escolhido automaticamente (o livre de menor número). A reserva é recusada quando:
+
+| Situação | Resposta |
+|---|---|
+| Tutor ou pet inexistente | `404 RESOURCE_NOT_FOUND` |
+| Data inválida (`2026-02-30`), formato errado, campo desconhecido | `400 VALIDATION_FAILED` |
+| Saída igual ou anterior à entrada | `422 INVALID_STAY_PERIOD` |
+| Entrada no passado | `422 CHECK_IN_IN_PAST` |
+| Mais de 90 diárias / entrada a mais de 1 ano | `422 STAY_TOO_LONG` / `422 CHECK_IN_TOO_FAR` |
+| Pet de outro tutor | `422 PET_OWNER_MISMATCH` |
+| Mais de 2 pets, ou 2 pets que não são cachorros | `422 TOO_MANY_PETS` / `422 KENNEL_SHARING_DOGS_ONLY` |
+| Pet já hospedado no período | `409 PET_ALREADY_BOOKED` |
+| Nenhum canil livre no período | `409 HOTEL_FULL` |
+| Agenda ocupada por outra operação por tempo demais | `409 SCHEDULE_BUSY` |
+
+## Erros
+
+Todas as respostas de erro seguem o mesmo formato:
+
+```json
+{
+  "statusCode": 400,
+  "code": "VALIDATION_FAILED",
+  "message": "Os dados enviados são inválidos.",
+  "errors": [{ "field": "checkIn", "messages": ["checkIn deve ser uma data no formato AAAA-MM-DD"] }],
+  "path": "/api/v1/reservations",
+  "timestamp": "2026-12-03T18:00:00.000Z"
+}
+```
+
+- `code` é estável e pode ser usado pelo front; `message` é para pessoas.
+- `details` traz dados do erro de negócio (ex.: o período do `HOTEL_FULL`); `errors`, os erros por campo.
+- Erros do banco causados pelos dados viram 4xx; um 500 só acontece em falha inesperada, com os detalhes apenas no log.

@@ -1,0 +1,30 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { AppValidationPipe } from './common/pipes/app-validation.pipe';
+import { appConfig } from './config/app.config';
+import { validateEnv } from './config/env.validation';
+import { AuthModule } from './modules/v1/auth/auth.module';
+import { JwtAuthGuard } from './modules/v1/auth/guards/jwt-auth.guard';
+import { HealthModule } from './modules/v1/health/health.module';
+import { PrismaModule } from './prisma/prisma.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [appConfig],
+      validate: validateEnv,
+    }),
+    PrismaModule,
+    AuthModule,
+    HealthModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_PIPE, useClass: AppValidationPipe },
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+  ],
+})
+export class AppModule {}

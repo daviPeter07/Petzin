@@ -1,0 +1,7 @@
+# Sobe o projeto inteiro a partir da raiz: docker compose up --build
+# Reaproveita os compose de cada app (cada um também sobe sozinho dentro da própria pasta).
+name: petzin
+
+include:
+  - path: api/docker-compose.yml
+  # - path: web/docker-compose.yml  (entra quando o front for criado)

@@ -1,0 +1,77 @@
+# CLAUDE.md
+
+Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar com o código deste repositório.
+
+## Visão geral
+
+PetzIn é um sistema web de hospedagem de pets: tutores, pets, histórico médico, 15 canis e reservas sem overbooking.
+
+```
+api/                 NestJS 11 + Prisma 6 + PostgreSQL 17 (CommonJS, Jest, ESLint)
+web/                 Next.js
+docs/                requisitos.md · analise-e-modelagem.md · arquitetura.md
+docker-compose.yml   inclui os composes de api/ e web/
+```
+
+## Comandos
+
+Na raiz, `docker compose up --build` sobe o sistema inteiro.
+
+Dentro de `api/`:
+
+```bash
+docker compose up -d db
+docker compose up --build
+cp .env.example .env
+npm run start:dev
+npm run prisma:migrate -- --name <nome>
+npm run prisma:generate
+npm test
+npm run test:e2e
+npm run lint
+npm run typecheck
+```
+
+- `npm test` roda os testes de unidade; `npm run test:e2e` precisa do PostgreSQL no ar (`docker compose up -d db`).
+- API em `http://localhost:3333/api/v1`, Swagger em `http://localhost:3333/api/docs`.
+
+## Arquitetura da API
+
+```
+api/src/
+├── config/        app.config, env.validation (Joi), swagger.config
+├── prisma/        PrismaModule global e PrismaService
+├── common/        exceptions · filters · pipes · decorators · dto · test
+├── utils/         constants · functions · helpers
+└── modules/v1/    um módulo por domínio
+```
+
+- `controller → service`, com o Prisma usado direto no service. Não há camada de repository.
+- Regras extensas (criar e cancelar reserva) ficam em `use-cases/` dentro do módulo.
+- Uma nova versão da API vai em `modules/v2/`.
+- Guard JWT global: toda rota é privada, exceto as marcadas com `@Public()`.
+- `AppValidationPipe` e `HttpExceptionFilter` são globais; toda resposta de erro tem `{ statusCode, code, message, details?, errors?, path, timestamp }`.
+- Testes ficam no módulo: `test/unit/*.spec.ts` e `test/e2e/*.e2e-spec.ts`. Os e2e usam `common/test/helpers/create-test-app.ts`, rodam em série contra o mesmo banco e cada suíte limpa as tabelas que usa.
+
+## Convenções
+
+- Comentários só para o que o código não mostra (regra de negócio não trivial, workaround, motivo de uma escolha).
+- Sem arquivos `index.ts`; importar direto do arquivo.
+- Imports fora da própria pasta usam o alias `@/` (= `api/src/`); na mesma pasta, `./`.
+- Código em inglês; mensagens ao usuário e documentação em português.
+- Erros de negócio: `ResourceNotFoundException` (404), `StateConflictException` (409), `BusinessRuleException` (422), com `code` estável em MAIÚSCULAS. Códigos genéricos ficam em `utils/constants/error-codes.constants.ts`.
+- Erros de dado nunca viram 500: novos códigos do Prisma ou do PostgreSQL (ex.: `23P01` de `EXCLUDE`) são mapeados em `common/filters/http-exception.filter.ts`.
+- `EXCLUDE`, `CHECK` e triggers vão em migrations SQL escritas à mão (`prisma migrate dev --create-only`).
+- Datas de calendário trafegam como `AAAA-MM-DD`, sem horário; "hoje" é calculado no fuso `HOTEL_TIMEZONE` (`America/Manaus`).
+- Dinheiro em `NUMERIC` no banco, string decimal na API e cálculos em centavos inteiros.
+- `@nestjs/config@4`, `@nestjs/jwt@11` e `@nestjs/passport@11`: as versões 12 são ESM-only e quebram o Jest.
+
+## Regras de negócio
+
+- 15 canis fixos, criados pelo seed. Canil pode ser desativado, exceto com reserva em andamento ou futura.
+- Uma reserva ocupa 1 canil com 1 ou 2 pets; 2 só se forem cachorros do mesmo tutor.
+- Diária por canil e por noite, intervalo `[entrada, saída)`; a diária vigente é copiada para a reserva.
+- Hotel lotado e pet em reservas sobrepostas são recusados na aplicação (transação + `pg_advisory_xact_lock` + `lock_timeout`) e no banco (`EXCLUDE`).
+- Entrada no passado é recusada; no máximo 90 diárias; entrada até 1 ano à frente.
+- Cancelamento só antes da entrada; reserva nunca é apagada.
+- Usuário único, sem papéis: quem se cadastra é administrador.
