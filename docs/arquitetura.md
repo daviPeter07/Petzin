@@ -25,8 +25,10 @@ R$ 350,00.
 As datas saem da tela como texto `AAAA-MM-DD`. O front não converte para `Date`: em JavaScript,
 `new Date('2026-12-10')` é meia-noite UTC, que em Manaus ainda é dia 9.
 
-Ao confirmar, o cliente HTTP do front (`lib/`) envia `POST /reservations` com o access token. Se o token tiver
-expirado, ele renova a sessão com o refresh token e repete a chamada sem a recepção perceber.
+Ao confirmar, o front chama `POST /api/reservations` no **próprio Next**. O route handler `app/api/[...path]` lê o
+access token do cookie `httpOnly` (o navegador nunca vê os tokens) e repassa a chamada para a API com o
+`Authorization: Bearer`. Se o token tiver expirado, ele renova a sessão com o refresh token e repete a chamada
+sem a recepção perceber.
 
 ### 2. Na porta da API
 
@@ -170,16 +172,41 @@ api/src/
 
 ```
 web/src/
-├── app/                     rotas (App Router)
+├── app/
 │   ├── (auth)/              login e cadastro
-│   └── (app)/               área logada: painel, owners, pets, reservations, settings
-├── components/              peças visuais reutilizáveis (tabela, formulário, campo de data, modal)
-├── features/<domínio>/      componentes, hooks e chamadas de API de cada domínio
-└── lib/                     cliente HTTP, sessão, formatação de datas e dinheiro
+│   ├── (app)/               área logada (sidebar)
+│   │   └── <módulo>/        a tela fica junto da rota
+│   │       ├── page.tsx     listagem
+│   │       ├── [id]/page.tsx  detalhe
+│   │       ├── components/  componentes só dessa tela (modal de criar/editar, detalhes…)
+│   │       ├── utils/
+│   │       │   ├── constants.ts  textos, colunas, filtros, valores vazios do formulário
+│   │       │   ├── functions.ts  queries da tela e conversões (entidade → linha, formulário → payload)
+│   │       │   ├── schemas.ts    schemas Zod do formulário
+│   │       │   └── types.ts
+│   │       └── test/unit/
+│   └── api/                 route handlers: sessão em cookie e repasse para a API
+├── services/<módulo>.ts     rotas da API do módulo (classe que estende ApiService, ou objeto)
+├── schemas/
+│   ├── base.ts              ApiResponse, PaginatedResponse, ApiError
+│   └── <entidade>.ts        tipos das entidades que a API devolve
+├── hooks/use-<módulo>.ts    query key do módulo e mutations que a invalidam
+├── lib/
+│   ├── apiClient.ts         get/post/put/patch/delete, sempre `{ data }`; erros viram ApiError
+│   └── apiService.ts        CRUD base (list paginado, get, create, update, delete)
+├── server/                  só roda no servidor do Next (env, cookies de sessão, repasse para a API)
+├── components/              ui (shadcn) · form · layout
+├── constants/  utils/  config/
+└── proxy.ts
 ```
 
-Uma tela monta peças de `features/` e `components/`; nenhuma chama `fetch` direto. O cliente de `lib/`
-é o único que conhece a URL da API, os tokens e o formato de erro.
+Cada módulo de tela segue o mesmo caminho até a API: a tela chama uma query em `utils/functions.ts` ou uma
+mutation em `hooks/use-<módulo>.ts`; elas usam o service do módulo (`services/<módulo>.ts`), que estende o
+`ApiService` e chama o `apiClient`. O `apiClient` fala só com o `/api` do próprio Next, que acrescenta o token
+guardado em cookie e repassa para a API. Nenhuma tela chama `fetch` direto.
+
+Formulários validam com Zod antes do envio e, se a API recusar, o erro de cada campo volta para o campo certo.
+Página, filtros e ordenação das listagens ficam na URL (nuqs), então uma lista filtrada sobrevive a um recarregamento.
 
 ## Subindo
 

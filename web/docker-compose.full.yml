@@ -1,0 +1,7 @@
+services:
+  web:
+    environment:
+      API_URL: http://api:3333/api/v1
+    depends_on:
+      api:
+        condition: service_healthy

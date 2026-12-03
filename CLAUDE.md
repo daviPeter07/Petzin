@@ -8,7 +8,7 @@ PetzIn é um sistema web de hospedagem de pets: tutores, pets, histórico médic
 
 ```
 api/                 NestJS 11 + Prisma 6 + PostgreSQL 17 (CommonJS, Jest, ESLint)
-web/                 Next.js
+web/                 Next.js 16 + shadcn/ui + Tailwind 4 + TanStack Query + RHF/Zod + nuqs (pnpm, Vitest)
 docs/                requisitos.md · analise-e-modelagem.md · arquitetura.md
 docker-compose.yml   inclui os composes de api/ e web/
 ```
@@ -35,6 +35,17 @@ npm run typecheck
 - `npm test` roda os testes de unidade; `npm run test:e2e` precisa do PostgreSQL no ar (`docker compose up -d db`).
 - API em `http://localhost:3333/api/v1`, Swagger em `http://localhost:3333/api/docs`.
 
+Dentro de `web/`:
+
+```bash
+cp .env.example .env.local
+pnpm install
+pnpm dev
+pnpm test
+pnpm lint
+pnpm typecheck
+```
+
 ## Arquitetura da API
 
 ```
@@ -53,11 +64,25 @@ api/src/
 - `AppValidationPipe` e `HttpExceptionFilter` são globais; toda resposta de erro tem `{ statusCode, code, message, details?, errors?, path, timestamp }`.
 - Testes ficam no módulo: `test/unit/*.spec.ts` e `test/e2e/*.e2e-spec.ts`. Os e2e usam `common/test/helpers/create-test-app.ts`, rodam em série contra o mesmo banco e cada suíte limpa as tabelas que usa.
 
+## Arquitetura do front
+
+- O navegador só fala com o próprio Next. `app/api/auth/*` grava os tokens em cookies `httpOnly`; `app/api/[...path]` repassa as demais chamadas para a API com o Bearer e renova a sessão em caso de 401.
+- `proxy.ts` redireciona quem não tem sessão para `/login?next=`.
+- Cada tela fica na pasta da própria rota em `app/`: `page.tsx` (e `[id]/page.tsx`), `components/`, `utils/{constants,functions,schemas,types}.ts`, `test/unit/`. Só `page.tsx`/`layout.tsx`/`route.ts` viram rota. O que mais de uma rota do grupo usa sobe um nível (ex.: `app/(auth)/utils/`).
+- Chamadas à API: `services/<módulo>.ts` (classe que estende `ApiService` de `lib/apiService.ts`, ou objeto para rotas fora do CRUD) → `lib/apiClient.ts` → `/api` do Next. Tipos das entidades em `schemas/<entidade>.ts`; tipos de resposta e `ApiError` em `schemas/base.ts`.
+- `hooks/use-<módulo>.ts`: query key do módulo e mutations que a invalidam. Queries específicas de uma tela ficam no `utils/functions.ts` da rota.
+- Paginação: a API devolve `{ data, meta: { currentPage, lastPage, perPage, total } }` e recebe `page`, `perPage`, `search`, `sort`, `order`; o estado da listagem fica na URL com nuqs.
+- Telas não chamam `fetch` direto.
+- Funções globais do front: `lib/format.ts` (`formatDateBR`, `formatDateTimeBR`, `formatCurrencyBR`), `lib/app-timezone.ts` (`todayInAppTimeZone`), `utils/form-fields.ts` (máscaras de telefone e dinheiro; `parseCurrencyInput` devolve string decimal), `utils/phone.ts`, `utils/search-text.ts`, `utils/validation.ts` + `constants/validation-messages.ts` (mensagens dos schemas Zod), `hooks/use-url-action.ts` (`?action=` abre modal).
+- Código só de servidor fica em `server/` com `import 'server-only'`.
+- Cache Components está ligado: componentes que leem a URL (nuqs, `useSearchParams`) precisam de `<Suspense>`, e nada de `Math.random()`/`Date.now()` no render.
+- Next 16 tem mudanças incompatíveis com versões anteriores; a documentação da versão instalada está em `web/node_modules/next/dist/docs/`.
+
 ## Convenções
 
 - Comentários só para o que o código não mostra (regra de negócio não trivial, workaround, motivo de uma escolha).
 - Sem arquivos `index.ts`; importar direto do arquivo.
-- Imports fora da própria pasta usam o alias `@/` (= `api/src/`); na mesma pasta, `./`.
+- Imports fora da própria pasta usam o alias `@/` (= `src/` de cada app); na mesma pasta, `./`.
 - Código em inglês; mensagens ao usuário e documentação em português.
 - Erros de negócio: `ResourceNotFoundException` (404), `StateConflictException` (409), `BusinessRuleException` (422), com `code` estável em MAIÚSCULAS. Códigos genéricos ficam em `utils/constants/error-codes.constants.ts`.
 - Erros de dado nunca viram 500: novos códigos do Prisma ou do PostgreSQL (ex.: `23P01` de `EXCLUDE`) são mapeados em `common/filters/http-exception.filter.ts`.

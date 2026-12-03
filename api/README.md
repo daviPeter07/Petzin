@@ -172,7 +172,8 @@ No Swagger, clique em **Authorize** e cole o `accessToken`.
 
 ## Rotas
 
-Prefixo: `/api/v1`. Listagens aceitam `page` e `pageSize` e devolvem `{ items, total, page, pageSize }`.
+Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `order` e devolvem
+`{ data, meta: { currentPage, lastPage, perPage, total } }`.
 
 ### Auth e saúde
 

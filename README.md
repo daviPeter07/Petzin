@@ -67,7 +67,7 @@ cd web && docker compose up --build    # só o front (aponta para a API em local
 
 ### Modo desenvolvimento (sem Docker para a API e o front)
 
-**Pré-requisitos:** Node.js 24+ e Docker (só para o banco).
+**Pré-requisitos:** Node.js 24+, pnpm (`corepack enable`) e Docker (só para o banco).
 
 ```bash
 # API — terminal 1
@@ -82,8 +82,8 @@ npm run start:dev            # http://localhost:3333
 # Front — terminal 2
 cd web
 cp .env.example .env.local
-npm install
-npm run dev                  # http://localhost:3000
+pnpm install
+pnpm dev                     # http://localhost:3000
 ```
 
 Detalhes de cada app: [`api/README.md`](api/README.md) e [`web/README.md`](web/README.md).
@@ -106,7 +106,8 @@ e clique em **Authorize**.
 | API | **NestJS 11** | Estrutura modular com injeção de dependência e guards, pipes e filters globais: autenticação, validação e tratamento de erros ficam centralizados, não repetidos em cada rota. |
 | ORM | **Prisma 6** | Client tipado gerado a partir do schema e migrations versionadas. O que o Prisma não declara (`EXCLUDE`, `CHECK`, triggers) fica em migrations SQL escritas à mão. |
 | Banco | **PostgreSQL 17** | É o único banco comum que deixa o próprio banco recusar reservas com períodos sobrepostos (`daterange` + `EXCLUDE USING gist`), que é a regra central do desafio. |
-| Front-end | **Next.js + React + TypeScript** | Rotas por pasta (App Router), componentização natural com React e o mesmo TypeScript da API. |
+| Front-end | **Next.js 16 + shadcn/ui + Tailwind** | Rotas por pasta (App Router) e componentes acessíveis que ficam no próprio código. A sessão fica em cookie `httpOnly`, guardada pelo servidor do Next. |
+| Dados e formulários | **TanStack Query, React Hook Form + Zod, nuqs** | Cache e estados de carregamento sem estado global manual; formulários validados com os mesmos limites da API; filtros na URL. |
 | Validação | **class-validator** (API) e **Joi** (variáveis de ambiente) | Erros de entrada respondidos por campo; a API nem sobe com configuração inválida. |
 | Autenticação | **Passport + JWT + bcrypt** | Sessão stateless com access e refresh token; senhas nunca guardadas em texto. |
 | Testes | **Jest + Supertest** | Testes de unidade das regras e testes e2e da API contra um PostgreSQL real, inclusive de concorrência. |
@@ -222,7 +223,7 @@ docker compose up -d db
 npm run test:e2e            # e2e contra o PostgreSQL
 
 cd ../web
-npm test                    # componentes
+pnpm test                   # schemas, cliente HTTP e componentes
 ```
 
 Os testes e2e cobrem os fluxos da API, os códigos de cada erro e a **concorrência**: reservas simultâneas

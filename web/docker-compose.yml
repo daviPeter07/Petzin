@@ -1,0 +1,12 @@
+name: petzin-web
+
+services:
+  web:
+    build: .
+    environment:
+      API_URL: ${WEB_API_URL:-http://host.docker.internal:3333/api/v1}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - ${WEB_PORT:-3000}:3000
+    restart: unless-stopped
