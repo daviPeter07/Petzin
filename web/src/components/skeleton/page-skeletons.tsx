@@ -1,0 +1,98 @@
+import type { ReactNode } from 'react';
+import { Card, CardHeader } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+
+/** Wraps a screen's skeleton so screen readers announce the loading once. */
+export function SkeletonRegion({
+  label = 'Carregando',
+  className,
+  children,
+}: {
+  label?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={label}
+      className={cn('flex flex-1 flex-col gap-6', className)}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function PageHeaderSkeleton({ actions = 0 }: { actions?: number }) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-4 w-72 max-w-full" />
+      </div>
+      {actions > 0 && (
+        <div className="flex items-center gap-2">
+          {Array.from({ length: actions }, (_, index) => (
+            <Skeleton key={index} className="h-9 w-36 rounded-lg" />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function KpiCardsSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      {Array.from({ length: count }, (_, index) => (
+        <Card
+          key={index}
+          className="items-start gap-3 px-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5"
+        >
+          <Skeleton className="size-10 shrink-0 rounded-xl sm:size-12" />
+          <div className="w-full min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-7 w-32" />
+            <Skeleton className="h-3 w-36" />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+export function ChartCardSkeleton({ className }: { className?: string }) {
+  return (
+    <Card className={className}>
+      <CardHeader className="gap-2">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-4 w-60 max-w-full" />
+      </CardHeader>
+      <div className="px-4">
+        <Skeleton className="h-52 w-full rounded-lg" />
+      </div>
+    </Card>
+  );
+}
+
+export function TableSkeleton({ rows = 8 }: { rows?: number }) {
+  return (
+    <Card className="gap-0 py-0">
+      <div className="flex items-center justify-between gap-3 border-b p-4">
+        <Skeleton className="h-9 w-64 max-w-full rounded-lg" />
+        <Skeleton className="h-9 w-28 rounded-lg" />
+      </div>
+      <div className="divide-y">
+        {Array.from({ length: rows }, (_, index) => (
+          <div key={index} className="flex items-center gap-4 px-4 py-3.5">
+            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="ml-auto h-4 w-1/5" />
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}

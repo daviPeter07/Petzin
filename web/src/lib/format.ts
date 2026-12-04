@@ -34,3 +34,30 @@ export function initials(name: string): string {
     .map((part) => part[0].toUpperCase())
     .join('');
 }
+
+const MONTHS_BR = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+];
+
+/** `2026-12-03` → `03 dez`. Calendar dates are read from the string, never through `Date`. */
+export function formatDayMonthBR(value: string): string {
+  const [, month, day] = value.split('-');
+  return `${day} ${MONTHS_BR[Number(month) - 1]}`;
+}
+
+/** `2026-07` → `jul/26`. */
+export function formatMonthYearBR(value: string): string {
+  const [year, month] = value.split('-');
+  return `${MONTHS_BR[Number(month) - 1]}/${year.slice(2)}`;
+}

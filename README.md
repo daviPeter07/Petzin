@@ -29,7 +29,7 @@ nem quando duas pessoas reservam ao mesmo tempo.
 ## 🧱 Stack
 
 - **API:** NestJS 11, Prisma 6, PostgreSQL 17, Passport + JWT
-- **Front-end:** Next.js 16, shadcn/ui, Tailwind 4, TanStack Query, React Hook Form + Zod, nuqs
+- **Front-end:** Next.js 16, shadcn/ui, Tailwind 4, TanStack Query, React Hook Form + Zod, nuqs, Recharts
 - **Testes:** Jest + Supertest na API, Vitest + Testing Library no front
 - **Infra:** Docker Compose
 

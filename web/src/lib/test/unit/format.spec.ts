@@ -3,6 +3,8 @@ import {
   formatCurrencyBR,
   formatDateBR,
   formatDateTimeBR,
+  formatDayMonthBR,
+  formatMonthYearBR,
   initials,
 } from '@/lib/format';
 
@@ -39,5 +41,13 @@ describe('initials', () => {
   it('usa as iniciais dos dois primeiros nomes', () => {
     expect(initials('carlos  almeida souza')).toBe('CA');
     expect(initials('Ana')).toBe('A');
+  });
+});
+
+describe('formatDayMonthBR e formatMonthYearBR', () => {
+  it('abrevia a data sem passar por Date', () => {
+    expect(formatDayMonthBR('2026-12-03')).toBe('03 dez');
+    expect(formatDayMonthBR('2026-01-31')).toBe('31 jan');
+    expect(formatMonthYearBR('2026-07')).toBe('jul/26');
   });
 });
