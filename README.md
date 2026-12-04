@@ -34,7 +34,7 @@ com Docker Compose v2. Nada mais precisa estar instalado.
 
 ```bash
 # 1. Clone o repositório
-git clone <url-do-repositorio> petzin
+git clone https://github.com/daviPeter07/Petzin.git petzin
 cd petzin
 
 # 2. Suba banco, API e front-end
