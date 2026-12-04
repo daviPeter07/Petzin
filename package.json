@@ -35,6 +35,11 @@
     "test:cov": "npm --prefix api run test:cov",
     "test:cov:api": "npm --prefix api run test:cov",
     "test:watch:api": "npm --prefix api run test:watch",
-    "test:watch:web": "pnpm --dir web test:watch"
+    "test:watch:web": "pnpm --dir web test:watch",
+    "test:cov:e2e": "npm --prefix api run test:cov:e2e",
+    "test:cov:unit": "npm --prefix api run test:cov",
+    "format": "npm run format:api && npm run format:web",
+    "format:api": "npm --prefix api run format",
+    "format:web": "pnpm --dir web exec prettier --write ."
   }
 }
