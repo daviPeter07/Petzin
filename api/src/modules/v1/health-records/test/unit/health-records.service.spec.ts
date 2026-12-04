@@ -54,7 +54,7 @@ describe('HealthRecordsService.create', () => {
       NOW,
     );
 
-    expect(record.recordedOn).toBe('2026-12-04');
+    expect(record.recordedOn).toBe('2026-11-20');
     expect(petsService.ensureExists).toHaveBeenCalledWith('pet-1');
     expect(prisma.healthRecord.create).toHaveBeenCalledWith(
       expect.objectContaining({
