@@ -21,7 +21,7 @@ import type { DashboardData } from '@/schemas/dashboard';
 
 const CONFIG = {
   occupied: { label: 'Ocupados', color: 'var(--primary)' },
-  rest: { label: 'Disponíveis', color: 'var(--secondary)' },
+  rest: { label: 'Disponíveis', color: 'var(--input)' },
 } satisfies ChartConfig;
 
 function Row({

@@ -1,4 +1,4 @@
-import type { PetSpecies } from './pet';
+import type { SpeciesSummary } from './species';
 
 export const KENNEL_STATUSES = ['FREE', 'OCCUPIED', 'INACTIVE'] as const;
 export type KennelStatus = (typeof KENNEL_STATUSES)[number];
@@ -12,7 +12,7 @@ export interface KennelStay {
   pets: {
     id: string;
     name: string;
-    species: PetSpecies;
+    species: SpeciesSummary;
     photoUrl: string | null;
   }[];
 }

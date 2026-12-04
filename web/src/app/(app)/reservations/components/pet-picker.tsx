@@ -4,8 +4,8 @@ import { CheckIcon } from 'lucide-react';
 import { useController, type Control } from 'react-hook-form';
 import { PetAvatar } from '@/components/pet-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RequiredMark } from '@/components/form/required-mark';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { SPECIES_LABELS } from '@/constants/pet';
 import { cn } from '@/lib/utils';
 import type { Pet } from '@/schemas/pet';
 import type { ReservationFormValues } from '../utils/types';
@@ -35,7 +35,10 @@ export function PetPicker({
 
   return (
     <Field data-invalid={fieldState.invalid} className="sm:col-span-2">
-      <FieldLabel id="pet-picker-label">Pets</FieldLabel>
+      <FieldLabel id="pet-picker-label">
+        Pets
+        <RequiredMark />
+      </FieldLabel>
       {!hasOwner ? (
         <p className="text-muted-foreground text-sm">
           Escolha o tutor para ver os pets dele.
@@ -68,7 +71,7 @@ export function PetPicker({
                   'focus-visible:ring-ring/50 flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm transition-colors outline-none focus-visible:ring-3',
                   isSelected
                     ? 'border-primary bg-primary/10 text-primary'
-                    : 'hover:bg-muted',
+                    : 'text-foreground hover:bg-muted',
                 )}
               >
                 <PetAvatar
@@ -79,7 +82,7 @@ export function PetPicker({
                 />
                 {pet.name}
                 <span className="text-muted-foreground text-xs">
-                  {SPECIES_LABELS[pet.species]}
+                  {pet.species.name}
                 </span>
                 {isSelected && <CheckIcon aria-hidden className="size-3.5" />}
               </button>

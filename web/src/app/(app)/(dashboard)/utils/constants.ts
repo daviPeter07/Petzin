@@ -1,12 +1,8 @@
-import type { DashboardData, DashboardSpecies } from '@/schemas/dashboard';
-
-export const SPECIES_LABELS: Record<DashboardSpecies, string> = {
-  DOG: 'Cães',
-  CAT: 'Gatos',
-  OTHER: 'Outros',
-};
+import type { DashboardData } from '@/schemas/dashboard';
 
 export const EMPTY_DASHBOARD: DashboardData = {
+  today: '',
+  comparison: { current: { from: '', to: '' }, previous: null },
   revenue: { current: '0', previous: '0' },
   reservations: { current: 0, previous: 0 },
   checkInsToday: 0,

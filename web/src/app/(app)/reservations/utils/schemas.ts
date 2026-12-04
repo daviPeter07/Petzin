@@ -1,17 +1,17 @@
 import { z } from 'zod';
 import { VALIDATION_MESSAGES as MESSAGES } from '@/constants/validation-messages';
 import { MAX_NIGHTS, MAX_PETS_PER_KENNEL } from '@/constants/reservation';
-import type { PetSpecies } from '@/schemas/pet';
 import { nightsBetween } from '@/utils/calendar-date';
 import { DATE_RULE_MESSAGES, PETS_RULE_MESSAGES } from './constants';
 
 type ReservationRules = {
   today: string;
-  speciesOf: (petId: string) => PetSpecies | undefined;
+  /** Whether the pet's species may share a kennel (dogs); undefined while unknown. */
+  canShare: (petId: string) => boolean | undefined;
 };
 
 /** The API checks the same rules; validating here only saves a round trip. */
-export function reservationFormSchema({ today, speciesOf }: ReservationRules) {
+export function reservationFormSchema({ today, canShare }: ReservationRules) {
   return z
     .object({
       ownerId: z.string().min(1, MESSAGES.chooseOption),
@@ -34,7 +34,7 @@ export function reservationFormSchema({ today, speciesOf }: ReservationRules) {
         });
       } else if (
         petIds.length === 2 &&
-        petIds.some((id) => speciesOf(id) !== 'DOG')
+        petIds.some((id) => canShare(id) === false)
       ) {
         ctx.addIssue({
           code: 'custom',

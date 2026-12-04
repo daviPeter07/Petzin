@@ -27,11 +27,14 @@ import {
   shiftDate,
 } from '@/utils/calendar-date';
 import { toListParams } from '@/utils/table';
+import { RESERVATIONS_PATH } from './constants';
 import type { ReservationFormValues } from './types';
 
 /** First day of the period: stays still in the hotel from then on count. Read when fetching, not on render. */
 const periodStart = (period: Period) =>
-  shiftDate(todayInAppTimeZone(), -Number(period));
+  period === 'all'
+    ? undefined
+    : shiftDate(todayInAppTimeZone(), -Number(period));
 
 export function useReservationsPage(state: TableState, period: Period) {
   const params = toListParams(state);
@@ -86,9 +89,21 @@ export function useAvailability(checkIn: string, checkOut: string) {
   });
 }
 
+/** "Pets hospedados agora" and "Entradas hoje" filter the table. */
 export function reservationSummaryCards(
   summary?: ReservationsSummary,
+  filters: Record<string, string> = {},
 ): SummaryCard[] {
+  const today = summary?.today;
+  const filterLink = (applied: Record<string, string>) => {
+    const active = Object.entries(applied).every(
+      ([key, value]) => filters[key] === value,
+    );
+    return {
+      href: `${RESERVATIONS_PATH}?${new URLSearchParams(applied)}`,
+      active,
+    };
+  };
   return [
     {
       key: 'reservations',
@@ -101,14 +116,15 @@ export function reservationSummaryCards(
       label: 'Pets hospedados agora',
       value: String(summary?.hostedPets ?? 0),
       icon: HouseIcon,
-      tone: 'highlight',
+      ...filterLink({ status: 'IN_PROGRESS' }),
     },
     {
       key: 'checkIns',
-      label: 'Entradas hoje',
+      label: 'Reservas com entrada hoje',
       value: String(summary?.checkInsToday ?? 0),
       icon: LogInIcon,
-      tone: 'warning',
+      // Cancelled ones aren't counted, so they don't show up either.
+      ...(today && filterLink({ status: 'ACTIVE', checkIn: today })),
     },
     {
       key: 'revenue',
@@ -138,4 +154,9 @@ export function reservationHref(id: string) {
 
 export function petNames(reservation: Pick<Reservation, 'pets'>) {
   return reservation.pets.map((pet) => pet.name).join(' e ');
+}
+
+/** The kennel's card on the Canis board; the hash scrolls to it and highlights it. */
+export function kennelHref(number: number) {
+  return `/kennels#canil-${number}`;
 }

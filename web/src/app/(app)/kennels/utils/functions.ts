@@ -5,32 +5,35 @@ import {
   WrenchIcon,
 } from 'lucide-react';
 import type { SummaryCard } from '@/components/summary-cards';
-import type { Kennel } from '@/schemas/kennel';
+import type { Kennel, KennelStatus } from '@/schemas/kennel';
+import { KENNELS_PATH } from './constants';
 
-export function kennelSummaryCards(kennels: Kennel[] = []): SummaryCard[] {
-  const count = (status: Kennel['status']) =>
-    String(kennels.filter((kennel) => kennel.status === status).length);
+/** Free, occupied and inactive filter the board. */
+export function kennelSummaryCards(
+  kennels: Kennel[] = [],
+  activeStatus: KennelStatus | null = null,
+): SummaryCard[] {
+  const filterCard = (
+    status: KennelStatus,
+    card: Omit<SummaryCard, 'value' | 'href' | 'active'>,
+  ): SummaryCard => ({
+    ...card,
+    value: String(kennels.filter((kennel) => kennel.status === status).length),
+    href: `${KENNELS_PATH}?status=${status}`,
+    active: activeStatus === status,
+  });
   return [
-    {
-      key: 'free',
-      label: 'Livres hoje',
-      value: count('FREE'),
-      icon: HouseIcon,
-    },
-    {
+    filterCard('FREE', { key: 'free', label: 'Livres hoje', icon: HouseIcon }),
+    filterCard('OCCUPIED', {
       key: 'occupied',
       label: 'Ocupados hoje',
-      value: count('OCCUPIED'),
       icon: PawPrintIcon,
-      tone: 'highlight',
-    },
-    {
+    }),
+    filterCard('INACTIVE', {
       key: 'inactive',
       label: 'Inativos',
-      value: count('INACTIVE'),
       icon: WrenchIcon,
-      tone: 'warning',
-    },
+    }),
     {
       key: 'next',
       label: 'Com estadia marcada',

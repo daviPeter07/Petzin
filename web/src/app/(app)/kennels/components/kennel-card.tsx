@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { PowerIcon, PowerOffIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StatusChip } from '@/components/details/status-chip';
 import { PetAvatar } from '@/components/pet-avatar';
 import { DeleteConfirmDialog } from '@/components/table/delete-confirm-dialog';
@@ -14,17 +14,29 @@ import { formatDateBR } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { handleApiError } from '@/schemas/base';
 import type { Kennel } from '@/schemas/kennel';
-import { deactivateKennelTexts } from '../utils/constants';
+import { deactivateKennelTexts, kennelAnchor } from '../utils/constants';
 import { deactivationBlocker } from '../utils/functions';
 
 const dayMonth = (date: string) => formatDateBR(date).slice(0, 5);
 
-export function KennelCard({ kennel }: { kennel: Kennel }) {
+export function KennelCard({
+  kennel,
+  highlighted = false,
+}: {
+  kennel: Kennel;
+  /** Opened from a reservation's kennel link: scrolled into view and outlined. */
+  highlighted?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
   const setActive = useSetKennelActive();
   const [isDeactivateOpen, setIsDeactivateOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const stay = kennel.currentStay;
   const blocker = deactivationBlocker(kennel);
+
+  useEffect(() => {
+    if (highlighted) ref.current?.scrollIntoView({ block: 'center' });
+  }, [highlighted]);
 
   const activate = async () => {
     setError(null);
@@ -37,10 +49,12 @@ export function KennelCard({ kennel }: { kennel: Kennel }) {
 
   return (
     <Card
+      ref={ref}
+      id={kennelAnchor(kennel.number)}
       className={cn(
-        'gap-3 p-4',
-        kennel.status === 'OCCUPIED' &&
-          'from-highlight/20 to-card bg-linear-to-br',
+        'scroll-mt-20 gap-3 p-4',
+        highlighted && 'ring-primary ring-2',
+        kennel.status === 'OCCUPIED' && 'border-tertiary/50',
         !kennel.active && 'bg-muted/50',
       )}
     >

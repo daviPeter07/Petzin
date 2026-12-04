@@ -1,4 +1,4 @@
-import type { PetSpecies } from './pet';
+import type { SpeciesSummary } from './species';
 
 /** CONFIRMED is a stay that hasn't started; the API derives the others from today's date. */
 export const RESERVATION_STATUSES = [
@@ -24,7 +24,7 @@ export interface Reservation {
   pets: {
     id: string;
     name: string;
-    species: PetSpecies;
+    species: SpeciesSummary;
     breed: string | null;
     photoUrl: string | null;
   }[];
@@ -50,6 +50,8 @@ export interface Availability {
 }
 
 export interface ReservationsSummary {
+  /** Today in the hotel's time zone, for the "Entradas hoje" filter. */
+  today: string;
   reservations: number;
   revenue: string;
   hostedPets: number;

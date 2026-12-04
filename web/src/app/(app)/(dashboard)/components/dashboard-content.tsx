@@ -3,6 +3,7 @@
 import { PeriodFilter } from '@/components/filters/period-filter';
 import { FormAlert } from '@/components/form/form-alert';
 import { PageHeader } from '@/components/layout/page-header';
+import { QuickCreateFab } from '@/components/layout/quick-create';
 import { DashboardKpiCards } from './dashboard-kpi-cards';
 import { DashboardMonthlyChart } from './dashboard-monthly-chart';
 import { DashboardOccupancyCard } from './dashboard-occupancy-card';
@@ -32,10 +33,6 @@ export function DashboardContent({
         title="Painel"
         description="Visão geral da hospedagem e do desempenho do hotel."
         actions={<PeriodFilter />}
-        primaryAction={{
-          href: '/reservations?action=create',
-          label: 'Nova reserva',
-        }}
       />
 
       <FormAlert message={error} />
@@ -47,7 +44,7 @@ export function DashboardContent({
           isRefreshing && 'opacity-60',
         )}
       >
-        <DashboardKpiCards data={data} />
+        <DashboardKpiCards data={data} period={period} />
 
         <div className="grid gap-4 lg:grid-cols-3">
           <DashboardRevenueChart
@@ -59,6 +56,8 @@ export function DashboardContent({
           <DashboardSpeciesCard stays={data.staysBySpecies} />
         </div>
       </div>
+
+      <QuickCreateFab />
     </>
   );
 }
