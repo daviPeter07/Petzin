@@ -16,7 +16,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
           <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
           <AppLogo className="md:hidden" />
         </header>
-        <div className="flex flex-1 flex-col gap-6 p-4 pb-28 sm:p-6 md:pb-6">
+        <div className="flex flex-1 flex-col gap-6 p-4 pb-36 sm:p-6 md:pb-6">
           {children}
         </div>
       </SidebarInset>
