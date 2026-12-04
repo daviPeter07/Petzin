@@ -44,10 +44,25 @@ export function petOrderBy(
   }
 }
 
-type PetRow = Omit<PetResponse, 'createdAt'> & { createdAt: Date };
+type PetRow = Omit<PetResponse, 'createdAt' | 'photoUrl'> & {
+  createdAt: Date;
+  photoKey: string | null;
+};
 
-export function toPetResponse(pet: PetRow): PetResponse {
-  return { ...pet, createdAt: pet.createdAt.toISOString() };
+export function toPetResponse(
+  { photoKey, ...pet }: PetRow,
+  photoUrl: (key: string) => string,
+): PetResponse {
+  return {
+    ...pet,
+    photoUrl: photoKey ? photoUrl(photoKey) : null,
+    createdAt: pet.createdAt.toISOString(),
+  };
+}
+
+/** A new key per upload, so browsers never show a cached old photo. */
+export function petPhotoKey(petId: string, uploadId: string) {
+  return `pets/${petId}/${uploadId}.webp`;
 }
 
 export function toPetsSummary(

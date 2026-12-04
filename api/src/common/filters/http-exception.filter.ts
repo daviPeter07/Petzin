@@ -25,6 +25,13 @@ const CODE_BY_HTTP_STATUS: Partial<Record<number, string>> = {
   [HttpStatus.UNAUTHORIZED]: ERROR_CODES.UNAUTHORIZED,
   [HttpStatus.FORBIDDEN]: ERROR_CODES.FORBIDDEN,
   [HttpStatus.NOT_FOUND]: ERROR_CODES.ROUTE_NOT_FOUND,
+  [HttpStatus.PAYLOAD_TOO_LARGE]: ERROR_CODES.PAYLOAD_TOO_LARGE,
+};
+
+const MESSAGE_BY_HTTP_STATUS: Partial<Record<number, string>> = {
+  [HttpStatus.NOT_FOUND]: 'Rota não encontrada.',
+  [HttpStatus.PAYLOAD_TOO_LARGE]:
+    'O arquivo passa do tamanho máximo permitido.',
 };
 
 const INTERNAL_ERROR: ErrorBody = {
@@ -108,10 +115,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     return {
       statusCode,
       code: CODE_BY_HTTP_STATUS[statusCode] ?? HttpStatus[statusCode],
-      message:
-        statusCode === Number(HttpStatus.NOT_FOUND)
-          ? 'Rota não encontrada.'
-          : exception.message,
+      message: MESSAGE_BY_HTTP_STATUS[statusCode] ?? exception.message,
     };
   }
 

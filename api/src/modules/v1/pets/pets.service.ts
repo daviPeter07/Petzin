@@ -1,7 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { StateConflictException } from '@/common/exceptions/state-conflict.exception';
 import { PrismaService } from '@/prisma/prisma.service';
+import { StorageService } from '@/storage/storage.service';
 import {
   pageArgs,
   toPaginated,
@@ -10,9 +12,11 @@ import {
 import { CreatePetDto } from './dtos/create-pet.dto';
 import { ListPetsQueryDto } from './dtos/list-pets-query.dto';
 import { UpdatePetDto } from './dtos/update-pet.dto';
-import { PET_ERROR_CODES, PET_SELECT } from './pets.constants';
+import { preparePetPhoto } from './pet-photo.function';
+import { PET_ERROR_CODES, PET_PHOTO, PET_SELECT } from './pets.constants';
 import {
   petOrderBy,
+  petPhotoKey,
   petWhere,
   toPetResponse,
   toPetsSummary,
@@ -26,7 +30,13 @@ const RESOURCE = 'Pet';
 
 @Injectable()
 export class PetsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
+
+  private readonly toResponse = (pet: Parameters<typeof toPetResponse>[0]) =>
+    toPetResponse(pet, (key) => this.storage.publicUrl(key));
 
   async list(query: ListPetsQueryDto): Promise<Paginated<PetResponse>> {
     const where = petWhere(query);
@@ -40,7 +50,7 @@ export class PetsService {
       this.prisma.pet.count({ where }),
     ]);
 
-    return toPaginated(pets.map(toPetResponse), total, query);
+    return toPaginated(pets.map(this.toResponse), total, query);
   }
 
   async summary(): Promise<PetsSummaryResponse> {
@@ -58,7 +68,7 @@ export class PetsService {
       select: PET_SELECT,
     });
     if (!pet) throw new ResourceNotFoundException(RESOURCE, id);
-    return toPetResponse(pet);
+    return this.toResponse(pet);
   }
 
   async create(dto: CreatePetDto): Promise<PetResponse> {
@@ -72,7 +82,7 @@ export class PetsService {
       },
       select: PET_SELECT,
     });
-    return toPetResponse(pet);
+    return this.toResponse(pet);
   }
 
   async update(id: string, dto: UpdatePetDto): Promise<PetResponse> {
@@ -89,7 +99,7 @@ export class PetsService {
       },
       select: PET_SELECT,
     });
-    return toPetResponse(pet);
+    return this.toResponse(pet);
   }
 
   async remove(id: string): Promise<void> {
@@ -106,7 +116,52 @@ export class PetsService {
       );
     }
 
-    await this.prisma.pet.delete({ where: { id } });
+    const { photoKey } = await this.prisma.pet.delete({
+      where: { id },
+      select: { photoKey: true },
+    });
+    if (photoKey) await this.storage.remove(photoKey);
+  }
+
+  async updatePhoto(
+    id: string,
+    file: Express.Multer.File | undefined,
+  ): Promise<PetResponse> {
+    if (!file) {
+      throw new BadRequestException(
+        `Envie a foto no campo "${PET_PHOTO.field}".`,
+      );
+    }
+    const previous = await this.findPhotoKey(id);
+    const photo = await preparePetPhoto(file.buffer);
+
+    const key = petPhotoKey(id, randomUUID());
+    await this.storage.put(key, photo, PET_PHOTO.contentType);
+
+    const pet = await this.prisma.pet.update({
+      where: { id },
+      data: { photoKey: key },
+      select: PET_SELECT,
+    });
+    if (previous) await this.storage.remove(previous);
+    return this.toResponse(pet);
+  }
+
+  async removePhoto(id: string): Promise<void> {
+    const previous = await this.findPhotoKey(id);
+    if (!previous) return;
+
+    await this.prisma.pet.update({ where: { id }, data: { photoKey: null } });
+    await this.storage.remove(previous);
+  }
+
+  private async findPhotoKey(id: string) {
+    const pet = await this.prisma.pet.findUnique({
+      where: { id },
+      select: { photoKey: true },
+    });
+    if (!pet) throw new ResourceNotFoundException(RESOURCE, id);
+    return pet.photoKey;
   }
 
   async ensureExists(id: string) {

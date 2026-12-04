@@ -58,6 +58,8 @@ model Pet {
   name      String     @db.VarChar(80)
   species   PetSpecies
   breed     String?    @db.VarChar(80)
+  /// Object key of the profile photo in storage; null when the pet has none.
+  photoKey  String?    @map("photo_key") @db.VarChar(200)
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
