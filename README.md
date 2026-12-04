@@ -106,28 +106,21 @@ cd web && docker compose up --build    # só o front (aponta para a API em local
 </details>
 
 <details>
-<summary><b>Modo desenvolvimento (sem Docker para a API e o front)</b></summary>
+<summary><b>Desenvolvimento local com scripts globais</b></summary>
 
-Precisa de Node.js 24+, pnpm (`corepack enable`) e Docker só para o banco.
+Requisitos: Node.js 24+, npm, pnpm (`corepack enable`) e Docker com Compose v2.
+
+Na raiz do repositório, prepare os arquivos de ambiente e instale as dependências:
 
 ```bash
-# API, terminal 1
-cd api
-cp .env.example .env
-npm install
-docker compose up -d db minio
-npm run prisma:deploy       # migrations, com os 15 canis e a diária inicial
-npm run prisma:seed         # opcional: dados de exemplo e o login definido no .env
-npm run start:dev            # http://localhost:3333
-
-# Front, terminal 2
-cd web
-cp .env.example .env.local
-pnpm install
-pnpm dev                     # http://localhost:3000
+cp api/.env.example api/.env
+cp web/.env.example web/.env.local
+npm run install:all
 ```
 
-Detalhes de cada app: [`api/README.md`](api/README.md) e [`web/README.md`](web/README.md).
+Depois, execute `npm run dev`. O comando sobe PostgreSQL e MinIO pelo Docker, aplica as migrations e inicia a API e o front em modo de desenvolvimento. Pressione `Ctrl+C` para encerrar os dois processos.
+
+Para iniciar apenas uma aplicação, use `npm run dev:api` ou `npm run dev:web`. Para parar os serviços locais de infraestrutura, use `npm run db:down`.
 
 </details>
 
@@ -285,20 +278,31 @@ Todas as regras, assunto por assunto: [`docs/requisitos.md`](docs/requisitos.md)
 | **Reservas** | Filtros por período, tutor, pet, entrada, saída e status; canil com link para o quadro; cancelamento |
 | **Configurações** | Diária atual e histórico; ativar e desativar canis |
 
-## 🧪 Testes
+## 🧪 Scripts globais
+
+Execute os comandos a partir da raiz do repositório:
 
 ```bash
-cd api
-npm test                    # unidade
-docker compose up -d db
-npm run test:e2e            # e2e contra o PostgreSQL
-
-cd ../web
-pnpm test                   # schemas, cliente HTTP e componentes
+npm test                       # testes unitários da API e do front + E2E da API
+npm run test:unit              # somente testes unitários
+npm run test:api               # testes unitários da API
+npm run test:web               # testes do front
+npm run test:e2e               # suíte E2E; inicia PostgreSQL e MinIO automaticamente
+npm run test:concurrency       # somente os cenários de reservas simultâneas
+npm run test:cov               # cobertura dos testes unitários da API
+npm run test:cov:e2e           # cobertura dos testes E2E da API
+npm run build                  # build da API e do front
+npm run lint                   # lint da API e do front
+npm run typecheck              # checagem de tipos da API e do front
 ```
 
-Os e2e cobrem os fluxos da API, o código de cada erro e a **concorrência**: reservas simultâneas disputando os
-últimos canis nunca geram overbooking, e o mesmo pet reservado duas vezes em paralelo gera uma reserva só.
+O comando `test:concurrency` executa somente dois cenários: 20 reservas disputando os 15 canis e cinco reservas simultâneas para o mesmo pet. A suíte E2E usa um banco separado (`petzin_test`).
+
+### Como interpretar a cobertura
+
+`npm run test:cov` mede a cobertura dos testes unitários da API. As linhas vermelhas no relatório HTML indicam linhas executáveis que os testes não alcançaram; isso não significa, por si só, que houve falha. Branches parcialmente cobertos também podem aparecer destacados.
+
+A cobertura unitária e a cobertura E2E são geradas separadamente. Abra `api/coverage/lcov-report/index.html` para a unitária e `api/coverage/e2e/lcov-report/index.html` para a E2E. A configuração exclui arquivos de teste e declarações de tipo do cálculo.
 
 ## 📁 Estrutura
 
