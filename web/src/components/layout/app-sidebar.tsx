@@ -176,7 +176,7 @@ function SidebarNavigation({ pathname }: { pathname: string | null }) {
         </SidebarMenu>
       </SidebarHeader>
 
-      <div className="via-primary/40 mx-3 h-px bg-linear-to-r from-transparent to-transparent" />
+      <div className="via-primary/40 dark:via-border mx-3 h-px bg-linear-to-r from-transparent to-transparent" />
 
       <SidebarContent>
         <nav
