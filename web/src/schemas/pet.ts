@@ -1,10 +1,9 @@
-export const PET_SPECIES = ['DOG', 'CAT', 'OTHER'] as const;
-export type PetSpecies = (typeof PET_SPECIES)[number];
+import type { SpeciesSummary } from './species';
 
 export interface Pet {
   id: string;
   name: string;
-  species: PetSpecies;
+  species: SpeciesSummary;
   breed: string | null;
   /** Public URL of the profile photo, or null when the pet has none. */
   photoUrl: string | null;
@@ -14,12 +13,13 @@ export interface Pet {
 
 export interface PetsSummary {
   total: number;
-  bySpecies: Record<PetSpecies, number>;
+  /** Most common first. */
+  bySpecies: { species: { id: string; name: string }; pets: number }[];
 }
 
 export interface PetPayload {
   name: string;
-  species: PetSpecies;
+  speciesId: string;
   breed: string | null;
   ownerId: string;
 }

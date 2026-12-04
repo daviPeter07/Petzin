@@ -71,6 +71,7 @@ export function HealthRecordModal({
         control={form.control}
         name="type"
         label="Tipo"
+        required
         placeholder="Escolha o tipo"
         options={HEALTH_RECORD_TYPE_OPTIONS}
       />
@@ -78,6 +79,7 @@ export function HealthRecordModal({
         control={form.control}
         name="recordedOn"
         label="Data"
+        required
         type="date"
       />
       <div className="sm:col-span-2">
@@ -85,6 +87,7 @@ export function HealthRecordModal({
           control={form.control}
           name="description"
           label="Descrição"
+          required
           placeholder="Ex.: V10, reforço anual."
           rows={4}
         />

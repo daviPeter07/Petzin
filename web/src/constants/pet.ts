@@ -1,11 +1,23 @@
-import type { PetSpecies } from '@/schemas/pet';
+import {
+  BirdIcon,
+  CatIcon,
+  DogIcon,
+  PawPrintIcon,
+  RabbitIcon,
+  type LucideIcon,
+} from 'lucide-react';
+import { normalizeSearchText } from '@/utils/search-text';
 
-export const SPECIES_LABELS: Record<PetSpecies, string> = {
-  DOG: 'Cachorro',
-  CAT: 'Gato',
-  OTHER: 'Outro',
+// Species are registered by the front desk; known names get their own icon.
+const SPECIES_ICONS: Record<string, LucideIcon> = {
+  cachorro: DogIcon,
+  cao: DogIcon,
+  gato: CatIcon,
+  coelho: RabbitIcon,
+  passaro: BirdIcon,
+  calopsita: BirdIcon,
 };
 
-export const SPECIES_OPTIONS = Object.entries(SPECIES_LABELS).map(
-  ([value, label]) => ({ value, label }),
-);
+export function speciesIcon(name: string): LucideIcon {
+  return SPECIES_ICONS[normalizeSearchText(name)] ?? PawPrintIcon;
+}

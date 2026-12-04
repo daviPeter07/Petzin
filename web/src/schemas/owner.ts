@@ -1,4 +1,4 @@
-import type { PetSpecies } from './pet';
+import type { SpeciesSummary } from './species';
 
 export interface Owner {
   id: string;
@@ -13,7 +13,7 @@ export interface OwnerDetails extends Owner {
   pets: {
     id: string;
     name: string;
-    species: PetSpecies;
+    species: SpeciesSummary;
     breed: string | null;
     photoUrl: string | null;
   }[];
@@ -29,4 +29,6 @@ export interface OwnersSummary {
 export interface OwnerPayload {
   name: string;
   phone: string;
+  /** Registered together with a new owner. */
+  pets?: { name: string; speciesId: string; breed: string | null }[];
 }

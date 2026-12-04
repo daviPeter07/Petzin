@@ -17,10 +17,9 @@ import { StaysCard } from '@/components/stays-card';
 import { DetailsSkeleton } from '@/components/skeleton/page-skeletons';
 import { DeleteConfirmDialog } from '@/components/table/delete-confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { SPECIES_LABELS } from '@/constants/pet';
+import { WhatsAppPhone } from '@/components/whatsapp/whatsapp-phone';
 import { useDeletePet } from '@/hooks/use-pets';
 import { formatDateBR } from '@/lib/format';
-import { formatPhoneDisplay } from '@/utils/form-fields';
 import { PetFormModal } from '../../components/pet-form-modal';
 import { DELETE_PET_TEXTS, PETS_PATH } from '../../utils/constants';
 import { usePet } from '../../utils/functions';
@@ -56,9 +55,7 @@ export function PetDetailsView({ id }: { id: string }) {
       <DetailsHeader
         title={`Detalhes de ${pet.name}`}
         description="Ficha, histórico médico e hospedagens do pet."
-        status={
-          <StatusChip tone="success" label={SPECIES_LABELS[pet.species]} />
-        }
+        status={<StatusChip tone="success" label={pet.species.name} />}
         actions={
           <>
             <Button variant="outline" onClick={() => setIsEditOpen(true)}>
@@ -81,9 +78,7 @@ export function PetDetailsView({ id }: { id: string }) {
         <PetPhoto pet={pet} />
         <DetailsSection title="Dados do pet">
           <DetailsField label="Nome">{pet.name}</DetailsField>
-          <DetailsField label="Espécie">
-            {SPECIES_LABELS[pet.species]}
-          </DetailsField>
+          <DetailsField label="Espécie">{pet.species.name}</DetailsField>
           <DetailsField label="Raça">{pet.breed ?? '-'}</DetailsField>
           <DetailsField label="Cadastrado em">
             {formatDateBR(pet.createdAt)}
@@ -94,7 +89,7 @@ export function PetDetailsView({ id }: { id: string }) {
             </Link>
           </DetailsField>
           <DetailsField label="Telefone do tutor">
-            {formatPhoneDisplay(pet.owner.phone)}
+            <WhatsAppPhone phone={pet.owner.phone} />
           </DetailsField>
         </DetailsSection>
       </div>

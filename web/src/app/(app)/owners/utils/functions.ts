@@ -5,11 +5,10 @@ import { DogIcon, UserPlusIcon, UserRoundXIcon, UsersIcon } from 'lucide-react';
 import type { SummaryCard } from '@/components/summary-cards';
 import { ownersQueryKey } from '@/hooks/use-owners';
 import type { TableState } from '@/hooks/use-table-state';
-import type { Owner, OwnerPayload, OwnersSummary } from '@/schemas/owner';
+import type { OwnersSummary } from '@/schemas/owner';
 import { ownersService } from '@/services/owners';
-import { formatPhoneInput, onlyDigits } from '@/utils/form-fields';
 import { toListParams } from '@/utils/table';
-import type { OwnerFormValues } from './types';
+import { OWNERS_PATH } from './constants';
 
 export function useOwnersPage(state: TableState) {
   const params = toListParams(state);
@@ -35,7 +34,18 @@ export function useOwner(id: string) {
   });
 }
 
-export function ownerSummaryCards(summary?: OwnersSummary): SummaryCard[] {
+/** "Sem pets" and "Novos em 30 dias" filter the table. */
+export function ownerSummaryCards(
+  summary?: OwnersSummary,
+  filters: Record<string, string> = {},
+): SummaryCard[] {
+  const filterLink = (key: string, value: string) => {
+    const active = filters[key] === value;
+    return {
+      href: `${OWNERS_PATH}?${key}=${value}`,
+      active,
+    };
+  };
   const value = (count?: number) => String(count ?? 0);
   return [
     {
@@ -49,33 +59,22 @@ export function ownerSummaryCards(summary?: OwnersSummary): SummaryCard[] {
       label: 'Pets cadastrados',
       value: value(summary?.pets),
       icon: DogIcon,
-      tone: 'highlight',
     },
     {
       key: 'withoutPets',
       label: 'Sem pets cadastrados',
       value: value(summary?.withoutPets),
       icon: UserRoundXIcon,
-      tone: 'warning',
+      ...filterLink('hasPets', 'false'),
     },
     {
       key: 'new',
       label: 'Novos em 30 dias',
       value: value(summary?.newOwners),
       icon: UserPlusIcon,
+      ...filterLink('createdWithin', '30'),
     },
   ];
-}
-
-export function toOwnerFormValues(owner?: Owner): OwnerFormValues {
-  return {
-    name: owner?.name ?? '',
-    phone: owner ? formatPhoneInput(owner.phone) : '',
-  };
-}
-
-export function toOwnerPayload(values: OwnerFormValues): OwnerPayload {
-  return { name: values.name.trim(), phone: onlyDigits(values.phone) };
 }
 
 export function ownerHref(id: string) {

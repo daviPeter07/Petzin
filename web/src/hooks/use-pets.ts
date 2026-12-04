@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { HealthRecordPayload } from '@/schemas/health-record';
 import type { PetPayload } from '@/schemas/pet';
@@ -27,7 +28,10 @@ export function useCreatePet() {
   const invalidate = useInvalidatePets();
   return useMutation({
     mutationFn: (payload: PetPayload) => petsService.create(payload),
-    onSuccess: () => invalidate(),
+    onSuccess: (pet) => {
+      toast.success(`Pet ${pet.name} cadastrado.`);
+      return invalidate();
+    },
   });
 }
 
@@ -71,8 +75,12 @@ export function useCreateHealthRecord(petId: string) {
   return useMutation({
     mutationFn: (payload: HealthRecordPayload) =>
       healthRecordsService.create(petId, payload),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: healthRecordsQueryKey(petId) }),
+    onSuccess: () => {
+      toast.success('Registro adicionado ao histórico.');
+      return queryClient.invalidateQueries({
+        queryKey: healthRecordsQueryKey(petId),
+      });
+    },
   });
 }
 

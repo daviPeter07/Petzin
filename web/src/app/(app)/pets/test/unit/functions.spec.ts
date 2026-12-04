@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  petSummaryCards,
   photoProblem,
   toHealthRecordPayload,
   toPetFormValues,
@@ -15,11 +16,11 @@ describe('formulário de pet', () => {
     expect(
       toPetPayload({
         name: ' Rex ',
-        species: 'DOG',
+        speciesId: 'dog',
         breed: '  ',
         ownerId: 'o1',
       }),
-    ).toEqual({ name: 'Rex', species: 'DOG', breed: null, ownerId: 'o1' });
+    ).toEqual({ name: 'Rex', speciesId: 'dog', breed: null, ownerId: 'o1' });
   });
 
   it('aberto pela página do tutor, já vem com ele escolhido', () => {
@@ -29,14 +30,35 @@ describe('formulário de pet', () => {
   it('exige espécie e tutor da lista', () => {
     const result = petFormSchema.safeParse({
       name: 'Rex',
-      species: '',
+      speciesId: '',
       breed: '',
       ownerId: '',
     });
     expect(result.error?.issues.map((issue) => issue.path[0])).toEqual([
-      'species',
+      'speciesId',
       'ownerId',
     ]);
+  });
+});
+
+describe('petSummaryCards', () => {
+  it('cada espécie vira um filtro da tabela', () => {
+    const cards = petSummaryCards(
+      {
+        total: 5,
+        bySpecies: [
+          { species: { id: 'dog', name: 'Cachorro' }, pets: 3 },
+          { species: { id: 'cat', name: 'Gato' }, pets: 2 },
+        ],
+      },
+      'cat',
+    );
+    expect(cards.map((card) => card.href)).toEqual([
+      undefined,
+      '/pets?speciesId=dog',
+      '/pets?speciesId=cat',
+    ]);
+    expect(cards[2].active).toBe(true);
   });
 });
 

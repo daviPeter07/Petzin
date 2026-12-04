@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { SummaryCards } from '@/components/summary-cards';
+import { WhatsAppPhone } from '@/components/whatsapp/whatsapp-phone';
 import {
   ServerTable,
   type ServerColumn,
@@ -14,9 +15,10 @@ import { useTableState } from '@/hooks/use-table-state';
 import { useUrlAction } from '@/hooks/use-url-action';
 import { formatDateBR } from '@/lib/format';
 import type { Owner } from '@/schemas/owner';
-import { formatPhoneDisplay } from '@/utils/form-fields';
 import {
   CREATE_OWNER_ACTION,
+  CREATED_WITHIN_OPTIONS,
+  HAS_PETS_OPTIONS,
   DELETE_OWNER_TEXTS,
   OWNERS_FILTER_KEYS,
   OWNERS_PATH,
@@ -27,7 +29,7 @@ import {
   useOwnersPage,
   useOwnersSummary,
 } from '../utils/functions';
-import { OwnerFormModal } from './owner-form-modal';
+import { OwnerFormModal } from '@/app/(app)/components/owner-form-modal/owner-form-modal';
 
 const COLUMNS: ServerColumn<Owner>[] = [
   {
@@ -44,18 +46,24 @@ const COLUMNS: ServerColumn<Owner>[] = [
   {
     key: 'phone',
     header: 'Telefone',
-    cell: (owner) => formatPhoneDisplay(owner.phone),
+    cell: (owner) => <WhatsAppPhone phone={owner.phone} />,
   },
   {
     key: 'pets',
     header: 'Pets',
     sortKey: 'petsCount',
+    filter: { key: 'hasPets', type: 'select', options: HAS_PETS_OPTIONS },
     cell: (owner) => owner.petsCount,
   },
   {
     key: 'createdAt',
     header: 'Cadastro',
     sortKey: 'createdAt',
+    filter: {
+      key: 'createdWithin',
+      type: 'select',
+      options: CREATED_WITHIN_OPTIONS,
+    },
     cell: (owner) => formatDateBR(owner.createdAt),
   },
 ];
@@ -74,18 +82,18 @@ export function OwnersView() {
       <PageHeader
         title="Tutores"
         description="Quem traz os pets, com telefone para contato."
-        primaryAction={{
-          href: `${OWNERS_PATH}?action=${CREATE_OWNER_ACTION}`,
-          label: 'Novo tutor',
-        }}
       />
 
       <SummaryCards
-        cards={ownerSummaryCards(summary.data)}
+        cards={ownerSummaryCards(summary.data, state.filters)}
         isLoading={summary.isPending}
       />
 
       <ServerTable
+        primaryAction={{
+          href: `${OWNERS_PATH}?action=${CREATE_OWNER_ACTION}`,
+          label: 'Novo tutor',
+        }}
         title="Tutores"
         columns={COLUMNS}
         rows={ownersPage.data?.data ?? []}

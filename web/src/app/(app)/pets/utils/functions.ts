@@ -1,8 +1,9 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { CatIcon, DogIcon, PawPrintIcon, RabbitIcon } from 'lucide-react';
+import { PawPrintIcon } from 'lucide-react';
 import type { SummaryCard } from '@/components/summary-cards';
+import { speciesIcon } from '@/constants/pet';
 import { healthRecordsQueryKey, petsQueryKey } from '@/hooks/use-pets';
 import type { TableState } from '@/hooks/use-table-state';
 import type {
@@ -13,12 +14,12 @@ import {
   PET_PHOTO_RULES,
   type Pet,
   type PetPayload,
-  type PetSpecies,
   type PetsSummary,
 } from '@/schemas/pet';
 import { healthRecordsService } from '@/services/health-records';
 import { petsService } from '@/services/pets';
 import { toListParams } from '@/utils/table';
+import { PETS_PATH } from './constants';
 import type { HealthRecordFormValues, PetFormValues } from './types';
 
 export function usePetsPage(state: TableState) {
@@ -52,9 +53,12 @@ export function useHealthRecords(petId: string) {
   });
 }
 
-export function petSummaryCards(summary?: PetsSummary): SummaryCard[] {
-  const countOf = (species: PetSpecies) =>
-    String(summary?.bySpecies[species] ?? 0);
+/** Total plus the three most common species; each species KPI filters the table. */
+export function petSummaryCards(
+  summary?: PetsSummary,
+  activeSpeciesId?: string | null,
+): SummaryCard[] {
+  const species = summary?.bySpecies.slice(0, 3) ?? [];
   return [
     {
       key: 'pets',
@@ -62,33 +66,21 @@ export function petSummaryCards(summary?: PetsSummary): SummaryCard[] {
       value: String(summary?.total ?? 0),
       icon: PawPrintIcon,
     },
-    {
-      key: 'dogs',
-      label: 'Cachorros',
-      value: countOf('DOG'),
-      icon: DogIcon,
-      tone: 'highlight',
-    },
-    {
-      key: 'cats',
-      label: 'Gatos',
-      value: countOf('CAT'),
-      icon: CatIcon,
-      tone: 'warning',
-    },
-    {
-      key: 'others',
-      label: 'Outros',
-      value: countOf('OTHER'),
-      icon: RabbitIcon,
-    },
+    ...species.map(({ species, pets }) => ({
+      key: species.id,
+      label: species.name,
+      value: String(pets),
+      icon: speciesIcon(species.name),
+      href: `${PETS_PATH}?speciesId=${species.id}`,
+      active: activeSpeciesId === species.id,
+    })),
   ];
 }
 
 export function toPetFormValues(pet?: Pet, ownerId = ''): PetFormValues {
   return {
     name: pet?.name ?? '',
-    species: pet?.species ?? '',
+    speciesId: pet?.species.id ?? '',
     breed: pet?.breed ?? '',
     ownerId: pet?.owner.id ?? ownerId,
   };
@@ -97,7 +89,7 @@ export function toPetFormValues(pet?: Pet, ownerId = ''): PetFormValues {
 export function toPetPayload(values: PetFormValues): PetPayload {
   return {
     name: values.name.trim(),
-    species: values.species as PetSpecies,
+    speciesId: values.speciesId,
     breed: values.breed.trim() || null,
     ownerId: values.ownerId,
   };

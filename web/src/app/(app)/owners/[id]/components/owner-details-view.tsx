@@ -17,11 +17,10 @@ import { StaysCard } from '@/components/stays-card';
 import { DetailsSkeleton } from '@/components/skeleton/page-skeletons';
 import { DeleteConfirmDialog } from '@/components/table/delete-confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { SPECIES_LABELS } from '@/constants/pet';
+import { WhatsAppPhone } from '@/components/whatsapp/whatsapp-phone';
 import { useDeleteOwner } from '@/hooks/use-owners';
 import { formatDateBR } from '@/lib/format';
-import { formatPhoneDisplay } from '@/utils/form-fields';
-import { OwnerFormModal } from '../../components/owner-form-modal';
+import { OwnerFormModal } from '@/app/(app)/components/owner-form-modal/owner-form-modal';
 import { DELETE_OWNER_TEXTS, OWNERS_PATH } from '../../utils/constants';
 import { useOwner } from '../../utils/functions';
 
@@ -75,7 +74,7 @@ export function OwnerDetailsView({ id }: { id: string }) {
       <DetailsSection title="Dados do tutor">
         <DetailsField label="Nome">{owner.name}</DetailsField>
         <DetailsField label="Telefone">
-          {formatPhoneDisplay(owner.phone)}
+          <WhatsAppPhone phone={owner.phone} />
         </DetailsField>
         <DetailsField label="Pets">{owner.petsCount}</DetailsField>
         <DetailsField label="Cadastrado em">
@@ -117,7 +116,7 @@ export function OwnerDetailsView({ id }: { id: string }) {
                   {pet.name}
                 </Link>
                 <span className="text-muted-foreground text-sm">
-                  {SPECIES_LABELS[pet.species]}
+                  {pet.species.name}
                   {pet.breed && ` · ${pet.breed}`}
                 </span>
               </li>
