@@ -150,7 +150,7 @@ O enunciado não fala de usuários, mas um sistema com dados de clientes não po
 - **Testes automatizados** das regras (unidade) e da API (e2e com banco real).
 - **Migrations versionadas**, incluindo os dados iniciais (canis e diária).
 
-## Ficou para depois
+## Ficou para depois - Se fosse produto real
 
 - Pagamentos (sinal, pagamento parcial, saldo): o rascunho mistura preço com pagamento; o sistema registra o
   preço, e o pagamento seria um módulo próprio.

@@ -4,11 +4,18 @@
 ┌──────────────┐    HTTP/JSON     ┌──────────────────┐     SQL      ┌──────────────┐
 │  web (Next)  │ ───────────────▶ │  api (NestJS)    │ ───────────▶ │  PostgreSQL  │
 │  :3000       │  Bearer JWT      │  :3333 /api/v1   │   Prisma     │  :5432       │
-└──────────────┘                  └──────────────────┘              └──────────────┘
+└──────────────┘                  └────────┬─────────┘              └──────────────┘
+                                           │ S3
+                                           ▼
+                                   ┌──────────────────┐
+                                   │  MinIO  :9000    │
+                                   │  fotos dos pets  │
+                                   └──────────────────┘
 ```
 
-Três peças, cada uma com uma responsabilidade: o **web** mostra e coleta, a **API** decide, o **banco** guarda
-e se recusa a guardar o que é impossível. O web nunca fala com o banco.
+Quatro peças, cada uma com uma responsabilidade: o **web** mostra e coleta, a **API** decide, o **banco** guarda
+e se recusa a guardar o que é impossível, e o **MinIO** guarda as fotos dos pets. O web nunca fala com o banco;
+as fotos são gravadas só pela API, e o navegador apenas lê pela URL pública do bucket.
 
 A melhor forma de explicar como elas se encaixam é seguir uma reserva do começo ao fim.
 
@@ -18,9 +25,14 @@ A recepção quer hospedar o Rex e o Bolinha, do Carlos, de 10 a 15 de dezembro.
 
 ### 1. Na tela
 
-Em **Nova reserva**, a recepção escolhe o tutor, marca os dois pets e o período. Antes de confirmar,
+Em **Nova reserva**, a recepção busca o tutor num select com busca (se ele ainda não existe, o **+** ao lado do
+rótulo abre o cadastro e já deixa o tutor escolhido), marca os dois pets e o período. Antes de confirmar,
 a tela consulta `GET /availability?checkIn=2026-12-10&checkOut=2026-12-15` e mostra canis livres, 5 diárias e
 R$ 350,00.
+
+O formulário já recusa entrada no passado antes de enviar, mas o "hoje" dessa conta não é do navegador: vem de
+`GET /calendar/today`, o dia no fuso do hotel (`HOTEL_TIMEZONE`). É a única fonte de "hoje" do sistema; enquanto
+ela não carrega, o formulário deixa a checagem para a API.
 
 As datas saem da tela como texto `AAAA-MM-DD`. O front não converte para `Date`: em JavaScript,
 `new Date('2026-12-10')` é meia-noite UTC, que em Manaus ainda é dia 9.
@@ -69,9 +81,9 @@ Se a espera passar de 5 s, a resposta é `409 SCHEDULE_BUSY` ("tente de novo"), 
 Com a trava em mãos, as verificações vão da mais barata para a mais cara:
 
 1. tutor e pets existem → senão `404`;
-2. período válido: saída depois da entrada, entrada não está no passado no fuso de Manaus, até 90 diárias e
-   até 1 ano à frente → senão `422`;
-3. pets do tutor, 1 ou 2, dois só se forem cachorros → senão `422`;
+2. período válido: saída depois da entrada, entrada não está no passado no fuso do hotel (Manaus), até 90
+   diárias e até 1 ano à frente → senão `422`;
+3. pets do tutor, 1 ou 2, dois só se forem de uma espécie que divide canil (hoje, só Cachorro) → senão `422`;
 4. nenhum pet já hospedado no período → senão `409 PET_ALREADY_BOOKED`;
 5. canil ativo livre de menor número → senão `409 HOTEL_FULL`.
 
@@ -86,7 +98,9 @@ O `INSERT` em `reservations` e `reservation_pets` ainda passa por constraints qu
   duas reservas confirmadas que se cruzam;
 - o mesmo `EXCLUDE` para cada pet;
 - FKs compostas garantindo que os pets são do tutor e que o período dos pets é o da reserva;
-- `CHECK`s de coerência (`nights = check_out - check_in`, `total_amount = nights × daily_rate`).
+- `CHECK`s de coerência (`nights = check_out - check_in`, `total_amount = nights × daily_rate`);
+- um trigger em `reservation_pets` que recusa dois pets no canil se algum deles for de uma espécie que não divide
+  (ver "Espécies e a regra do canil").
 
 Se tudo na aplicação funcionou, elas nunca disparam. Existem para o dia em que algo escapar: um bug, um
 script, alguém no `psql`. Detalhes em [`analise-e-modelagem.md`](analise-e-modelagem.md).
@@ -123,6 +137,29 @@ As exceções que os services lançam são poucas e com significado fixo:
 | `BusinessRuleException` | 422 | O pedido fere uma regra (gato dividindo canil, entrada no passado) |
 | `ValidationException` | 400 | O corpo não tem o formato esperado (lançada pelo pipe) |
 
+## Espécies e a regra do canil
+
+A espécie é uma tabela (`species`), não um texto livre nem um enum: a recepção cadastra espécies novas (coelho,
+calopsita) pelo próprio formulário do pet, sem repetir nome. Cachorro, Gato e Outro vêm da migration. A coluna
+`can_share_kennel` diz quem pode dividir canil, e só Cachorro pode. Espécie nova nasce sem dividir.
+
+A regra aparece em três lugares, do mais próximo da pessoa ao mais firme:
+
+1. **Tela e API:** o formulário de reserva e o `CreateReservationUseCase` leem `species.canShareKennel`
+   (`422 ONLY_DOGS_SHARE_KENNEL`).
+2. **Troca de espécie:** `PATCH /pets/:id` recusa mudar para uma espécie que não divide enquanto o pet divide canil
+   numa reserva confirmada que ainda não terminou (`422 PET_SHARES_KENNEL`). Reserva encerrada ou cancelada não
+   bloqueia, para dar para corrigir uma espécie cadastrada errada.
+3. **Banco:** um trigger em `reservation_pets` (na entrada do pet na reserva) e outro em `pets` (na troca de espécie)
+   repetem as duas verificações, valendo mesmo para quem escreve direto no banco.
+
+## Fotos dos pets
+
+`PUT /pets/:id/photo` recebe um `multipart`. O `FileInterceptor` limita o tamanho, o `sharp` lê o formato do próprio
+arquivo (o nome e o tipo informado pelo navegador não contam), recorta para 800×800 e converte para WebP. O
+`StorageService` grava no MinIO com uma chave nova a cada envio e apaga a anterior. A resposta traz `photoUrl`
+(o bucket é de leitura pública) e nunca a chave. Sem foto, a tela mostra o ícone da espécie.
+
 ## Onde cada coisa mora
 
 ```
@@ -131,24 +168,32 @@ api/src/
 ├── app.module.ts            módulos + guard, pipe e filtro globais
 ├── config/                  config tipada, validação das envs (Joi), Swagger
 ├── prisma/                  PrismaModule global; a URL do banco vem do ConfigService
+├── storage/                 StorageModule global: fotos no MinIO (S3)
 ├── common/                  o que todos os módulos usam
 │   ├── exceptions/  filters/  pipes/  decorators/  dto/
-│   └── test/                helper que sobe a aplicação nos testes e2e
+│   └── test/                helpers dos e2e (app, token, limpeza do banco) e o banco de testes
 ├── utils/
 │   ├── constants/           códigos de erro, limites de negócio
 │   ├── functions/           funções puras: datas de calendário, centavos, e-mail
 │   └── helpers/             tradução de erros do Prisma/PostgreSQL
 └── modules/v1/
-    ├── auth/  health/  owners/  pets/  health-records/
-    ├── kennels/  daily-rates/  availability/
+    ├── auth/  health/  calendar/  dashboard/
+    ├── owners/  pets/  species/  health-records/
+    ├── kennels/  daily-rates/
     └── reservations/
-        ├── reservations.controller.ts
+        ├── reservations.controller.ts    inclui /availability
         ├── reservations.service.ts       consultas
+        ├── reservation.rules.ts          regras puras (período, grupo de pets, total)
         ├── use-cases/                    criar e cancelar
-        ├── dto/
+        ├── dtos/
         └── test/
             ├── unit/
             └── e2e/
+
+api/prisma/
+├── schema.prisma
+├── migrations/              SQL gerado pelo Prisma e, onde ele não alcança, escrito à mão
+├── seed.ts  seed-data.ts    dados de exemplo (opcional)
 ```
 
 - **Sem repository.** O Prisma já é a camada de acesso a dados; envolvê-lo em outra classe só repetiria
@@ -156,9 +201,11 @@ api/src/
 - **Sem `index.ts`.** Cada import aponta para o arquivo de verdade, com o alias `@/` a partir de `src/`.
 - **Versão na pasta.** Uma API v2 seria `modules/v2/`, convivendo com a v1.
 - **Testes ao lado do código.** Cada módulo tem `test/unit` (regras e services com dependências simuladas) e
-  `test/e2e` (a aplicação inteira contra um PostgreSQL real). Os e2e rodam em série e cada suíte limpa o que usa.
-  O teste que importa mais: dezenas de reservas disparadas em paralelo para os mesmos dias nunca ocupam mais
-  de 15 canis.
+  `test/e2e` (a aplicação inteira contra um PostgreSQL real). Os e2e rodam em série, cada suíte limpa o que usa e
+  todos usam um banco só deles (`petzin_test`, ou `DATABASE_URL_TEST`), criado e migrado por um setup global: o
+  banco de desenvolvimento nunca é tocado. Os testes que importam mais: dezenas de reservas disparadas em
+  paralelo para os mesmos dias nunca ocupam mais de 15 canis, e o mesmo pet pedido em paralelo vira uma única
+  reserva.
 
 ## Login
 
@@ -174,7 +221,10 @@ api/src/
 web/src/
 ├── app/
 │   ├── (auth)/              login e cadastro
-│   ├── (app)/               área logada (sidebar)
+│   ├── (app)/               área logada (sidebar no desktop, dock no celular)
+│   │   ├── (dashboard)/     o painel
+│   │   ├── components/      o que mais de uma rota usa: modal de tutor, select de tutor e de espécie…
+│   │   ├── utils/           constantes e schemas compartilhados (campos de pet)
 │   │   └── <módulo>/        a tela fica junto da rota
 │   │       ├── page.tsx     listagem
 │   │       ├── [id]/page.tsx  detalhe
@@ -195,7 +245,15 @@ web/src/
 │   ├── apiClient.ts         get/post/put/patch/delete, sempre `{ data }`; erros viram ApiError
 │   └── apiService.ts        CRUD base (list paginado, get, create, update, delete)
 ├── server/                  só roda no servidor do Next (env, cookies de sessão, repasse para a API)
-├── components/              ui (shadcn) · form · layout
+├── components/
+│   ├── ui/                  shadcn
+│   ├── form/                campos prontos (texto, select, telefone, dinheiro…); `required` põe o asterisco vermelho
+│   ├── input-search-complete/  select com busca e um + para cadastrar o que falta
+│   ├── stepper/             etapas de um modal; `CreateEditModal` aceita `steps`
+│   ├── table/               ServerTable: colunas com ordenação e filtro, cards no celular, paginação
+│   ├── summary-cards.tsx  kpi-filter-card.tsx   KPIs, que também podem ser filtros
+│   ├── whatsapp/            telefone que abre a conversa no WhatsApp
+│   └── layout/  skeleton/  details/  filters/
 ├── constants/  utils/  config/
 └── proxy.ts
 ```
@@ -205,17 +263,34 @@ mutation em `hooks/use-<módulo>.ts`; elas usam o service do módulo (`services/
 `ApiService` e chama o `apiClient`. O `apiClient` fala só com o `/api` do próprio Next, que acrescenta o token
 guardado em cookie e repassa para a API. Nenhuma tela chama `fetch` direto.
 
-Formulários validam com Zod antes do envio e, se a API recusar, o erro de cada campo volta para o campo certo.
-Página, filtros e ordenação das listagens ficam na URL (nuqs), então uma lista filtrada sobrevive a um recarregamento.
+Formulários validam com Zod antes do envio e, se a API recusar, o erro de cada campo volta para o campo certo; erro
+sem campo vira o alerta do modal. Cadastro concluído mostra um toast de sucesso no canto inferior direito, disparado
+no `onSuccess` da mutation. Página, filtros e ordenação das listagens ficam na URL (nuqs), então uma lista filtrada
+sobrevive a um recarregamento.
+
+**KPIs que filtram.** Um KPI com `href` abre a listagem já filtrada (por exemplo, "Sem pets" → `?hasPets=false`). O
+clique acrescenta `kpi=<nome>` à URL e só então o card acende; o mesmo filtro montado pelas colunas ou vindo do painel
+não acende nenhum KPI. Clicar de novo no KPI aceso limpa os filtros.
+
+**Cadastro em cadeia.** O modal de tutor novo tem duas etapas: tutor e depois uma tabela de pets (até 10), enviados
+em um único `POST /owners` (o tutor e os pets nascem juntos ou nada é gravado). Formulários podem abrir o cadastro de
+outro dado pelo **+** do `InputSearchComplete`, e o dado criado já volta preenchido no campo.
+
+**Tema.** Claro e escuro com `next-themes` (classe `.dark`, padrão do sistema); o verde é a cor de ação, o âmbar a
+de apoio.
 
 ## Subindo
 
 | Arquivo | Sobe |
 |---|---|
-| `api/docker-compose.yml` | PostgreSQL + API |
-| `web/docker-compose.yml` | Front |
-| `docker-compose.yml` (raiz) | Tudo, por `include` dos dois |
+| `api/docker-compose.yml` | PostgreSQL + MinIO + API |
+| `web/docker-compose.yml` | Front (sozinho, apontando para uma API já no ar) |
+| `web/docker-compose.full.yml` | Ajuste do front para o compose da raiz (fala com a API pelo nome do serviço e espera ela ficar saudável) |
+| `docker-compose.yml` (raiz) | Tudo, por `include` dos três |
 
 As imagens são multi-stage, rodam sem root e têm healthcheck. Ao subir, a API aplica as migrations pendentes;
-os 15 canis e a diária inicial vêm de uma delas, então existem em qualquer banco que esteja em dia.
-O front só sobe depois que a API responde saudável.
+os 15 canis, a diária inicial e as espécies básicas vêm delas, então existem em qualquer banco que esteja em dia.
+O front só sobe depois que a API responde saudável. Banco e MinIO publicam porta só em `127.0.0.1`.
+
+Para ver o sistema com dados, `npm run prisma:seed` (em `api/`) cria tutores, pets, reservas, histórico médico e
+diárias de exemplo, e o usuário de login vem das variáveis `SEED_USER_*` do `.env`; `-- --reset` apaga e recria.
