@@ -14,6 +14,14 @@ export const appConfig = () => ({
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '7d',
+  storage: {
+    endpoint: process.env.STORAGE_ENDPOINT ?? 'http://localhost:9000',
+    publicUrl: process.env.STORAGE_PUBLIC_URL ?? 'http://localhost:9000',
+    region: process.env.STORAGE_REGION ?? 'us-east-1',
+    bucket: process.env.STORAGE_BUCKET ?? 'petzin',
+    accessKey: process.env.STORAGE_ACCESS_KEY ?? '',
+    secretKey: process.env.STORAGE_SECRET_KEY ?? '',
+  },
 });
 
 export type AppConfig = ReturnType<typeof appConfig>;

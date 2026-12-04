@@ -31,7 +31,7 @@ cd api
 docker compose up --build
 ```
 
-Sobe o PostgreSQL e a API. Na subida, a API aplica as migrations e cria os 15 canis e a diária inicial
+Sobe o PostgreSQL, o MinIO (fotos dos pets) e a API. Na subida, a API aplica as migrations e cria os 15 canis e a diária inicial
 (R$ 70,00). Pronto quando `docker compose ps` mostrar os dois serviços como `healthy`:
 
 ```bash
@@ -52,7 +52,7 @@ Pré-requisitos: Node.js 24+ e Docker (só para o banco).
 cd api
 cp .env.example .env              # 1. variáveis de ambiente
 npm install                       # 2. dependências
-docker compose up -d db           # 3. PostgreSQL na porta 5432
+docker compose up -d db minio     # 3. PostgreSQL (5432) e MinIO (9000, console 9001)
 npm run prisma:deploy             # 4. aplica as migrations
 npm run prisma:seed               # 5. 15 canis + diária inicial
 npm run start:dev                 # 6. API em http://localhost:3333 com hot reload
@@ -79,6 +79,11 @@ Validadas no boot com Joi: a API não sobe com configuração faltando ou invál
 | `JWT_REFRESH_SECRET` | — | Segredo do refresh token, mín. 32 caracteres (**obrigatória**) |
 | `JWT_EXPIRES_IN` | `1d` | Validade do access token |
 | `JWT_REFRESH_EXPIRES_IN` | `7d` | Validade do refresh token |
+| `STORAGE_ENDPOINT` | `http://localhost:9000` | Endereço S3 que a API usa para gravar as fotos (no Docker, `http://minio:9000`) |
+| `STORAGE_PUBLIC_URL` | `http://localhost:9000` | Endereço que o navegador usa para ver as fotos |
+| `STORAGE_BUCKET` / `STORAGE_REGION` | `petzin` / `us-east-1` | Bucket (criado pela API na subida, com leitura pública) e região |
+| `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | — | Credenciais do MinIO (**obrigatórias**) |
+| `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` / `MINIO_PORT` / `MINIO_CONSOLE_PORT` | `petzin` / `petzin-minio-dev` / `9000` / `9001` | Usadas pelo docker-compose; console em `http://localhost:9001` |
 
 Em produção, gere os segredos com `openssl rand -hex 32`.
 
@@ -207,6 +212,8 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 | `GET` | `/pets/:id` | Pet com tutor (nome e telefone) |
 | `PATCH` | `/pets/:id` | Atualiza pet |
 | `DELETE` | `/pets/:id` | Remove pet sem histórico médico (`204`; `409 PET_HAS_HEALTH_RECORDS`); com o módulo de reservas, também sem hospedagens (`409 PET_HAS_RESERVATIONS`) |
+| `PUT` | `/pets/:id/photo` | Envia ou troca a foto (`multipart`, campo `photo`; JPG, PNG ou WebP até 5 MB → 800×800 WebP; `413`, `422 PET_PHOTO_UNSUPPORTED`) |
+| `DELETE` | `/pets/:id/photo` | Remove a foto (`204`) |
 | `GET` | `/pets/:id/reservations` | Hospedagens do pet |
 | `GET` | `/pets/:id/health-records?type=` | **Histórico médico do pet**, mais recente primeiro |
 | `POST` | `/pets/:id/health-records` | Registra vacina, consulta, medicação, alergia ou observação (`type`, `recordedOn`, `description`; data futura é `422 HEALTH_RECORD_IN_FUTURE`) |

@@ -18,6 +18,25 @@ services:
       timeout: 3s
       retries: 10
 
+  minio:
+    # MinIO no longer publishes community images; this one is built from source by Chainguard.
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-petzin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-petzin-minio-dev}
+    ports:
+      - '${MINIO_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
     build:
       context: .
@@ -34,11 +53,20 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-troque-em-producao-000000000}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      STORAGE_ENDPOINT: http://minio:9000
+      STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-http://localhost:9000}
+      STORAGE_REGION: ${STORAGE_REGION:-us-east-1}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-petzin}
+      STORAGE_ACCESS_KEY: ${MINIO_ROOT_USER:-petzin}
+      STORAGE_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-petzin-minio-dev}
     ports:
       - '${API_PORT:-3333}:3333'
     depends_on:
       db:
         condition: service_healthy
+      minio:
+        condition: service_healthy
 
 volumes:
   pgdata:
+  miniodata:

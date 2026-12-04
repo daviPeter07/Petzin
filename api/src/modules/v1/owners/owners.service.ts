@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { StateConflictException } from '@/common/exceptions/state-conflict.exception';
 import { PrismaService } from '@/prisma/prisma.service';
+import { StorageService } from '@/storage/storage.service';
 import {
   pageArgs,
   toPaginated,
@@ -31,7 +32,10 @@ const DAY_MS = 86_400_000;
 
 @Injectable()
 export class OwnersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
 
   async list(query: ListOwnersQueryDto): Promise<Paginated<OwnerResponse>> {
     const where = ownerSearchWhere(query.search);
@@ -72,14 +76,26 @@ export class OwnersService {
       select: {
         ...OWNER_SELECT,
         pets: {
-          select: { id: true, name: true, species: true, breed: true },
+          select: {
+            id: true,
+            name: true,
+            species: true,
+            breed: true,
+            photoKey: true,
+          },
           orderBy: { name: 'asc' },
         },
       },
     });
     if (!owner) throw new ResourceNotFoundException(RESOURCE, id);
 
-    return { ...toOwnerResponse(owner), pets: owner.pets };
+    return {
+      ...toOwnerResponse(owner),
+      pets: owner.pets.map(({ photoKey, ...pet }) => ({
+        ...pet,
+        photoUrl: photoKey ? this.storage.publicUrl(photoKey) : null,
+      })),
+    };
   }
 
   async create(dto: CreateOwnerDto): Promise<OwnerResponse> {

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { parseAsString, useQueryState } from 'nuqs';
 import { useState } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
+import { PetAvatar } from '@/components/pet-avatar';
 import { SummaryCards } from '@/components/summary-cards';
 import {
   ServerTable,
@@ -37,7 +38,15 @@ const COLUMNS: ServerColumn<Pet>[] = [
     sortKey: 'name',
     filter: { key: 'search', type: 'text', placeholder: 'Pet ou tutor' },
     cell: (pet) => (
-      <Link href={petHref(pet.id)} className="font-medium hover:underline">
+      <Link
+        href={petHref(pet.id)}
+        className="inline-flex items-center gap-2.5 font-medium hover:underline"
+      >
+        <PetAvatar
+          name={pet.name}
+          species={pet.species}
+          photoUrl={pet.photoUrl}
+        />
         {pet.name}
       </Link>
     ),

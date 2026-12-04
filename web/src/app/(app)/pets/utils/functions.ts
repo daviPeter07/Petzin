@@ -10,7 +10,13 @@ import type {
   HealthRecordPayload,
   HealthRecordType,
 } from '@/schemas/health-record';
-import type { Pet, PetPayload, PetSpecies, PetsSummary } from '@/schemas/pet';
+import {
+  PET_PHOTO_RULES,
+  type Pet,
+  type PetPayload,
+  type PetSpecies,
+  type PetsSummary,
+} from '@/schemas/pet';
 import { healthRecordsService } from '@/services/health-records';
 import { ownersService } from '@/services/owners';
 import { petsService } from '@/services/pets';
@@ -131,4 +137,15 @@ export function toHealthRecordPayload(
 
 export function petHref(id: string) {
   return `/pets/${id}`;
+}
+
+/** Same limits as the API, checked before sending so the user doesn't wait for a refusal. */
+export function photoProblem(file: File): string | null {
+  if (!(PET_PHOTO_RULES.types as readonly string[]).includes(file.type)) {
+    return 'Envie uma foto em JPG, PNG ou WebP.';
+  }
+  if (file.size > PET_PHOTO_RULES.maxBytes) {
+    return 'A foto pode ter no máximo 5 MB.';
+  }
+  return null;
 }

@@ -12,6 +12,7 @@ import {
   DetailsNotFound,
   DetailsSection,
 } from '@/components/details/details-page';
+import { PetAvatar } from '@/components/pet-avatar';
 import { DetailsSkeleton } from '@/components/skeleton/page-skeletons';
 import { DeleteConfirmDialog } from '@/components/table/delete-confirm-dialog';
 import { Button } from '@/components/ui/button';
@@ -105,8 +106,13 @@ export function OwnerDetailsView({ id }: { id: string }) {
               >
                 <Link
                   href={`/pets/${pet.id}`}
-                  className="font-medium hover:underline"
+                  className="inline-flex items-center gap-2.5 font-medium hover:underline"
                 >
+                  <PetAvatar
+                    name={pet.name}
+                    species={pet.species}
+                    photoUrl={pet.photoUrl}
+                  />
                   {pet.name}
                 </Link>
                 <span className="text-muted-foreground text-sm">

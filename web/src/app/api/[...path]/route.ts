@@ -32,8 +32,11 @@ async function forward(
   const { path } = await params;
   const apiPath = `/${path.join('/')}${request.nextUrl.search}`;
   const hasBody = !['GET', 'HEAD'].includes(request.method);
-  const body = hasBody ? await request.text() : undefined;
-  const headers = hasBody ? { 'Content-Type': 'application/json' } : undefined;
+  // Raw bytes, so uploads (multipart) pass through untouched along with their boundary.
+  const body = hasBody ? await request.arrayBuffer() : undefined;
+  const contentType = request.headers.get('Content-Type');
+  const headers =
+    hasBody && contentType ? { 'Content-Type': contentType } : undefined;
 
   const send = (accessToken?: string) =>
     fetchApi(apiPath, { method: request.method, headers, body, accessToken });

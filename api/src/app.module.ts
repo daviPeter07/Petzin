@@ -12,6 +12,7 @@ import { HealthRecordsModule } from './modules/v1/health-records/health-records.
 import { OwnersModule } from './modules/v1/owners/owners.module';
 import { PetsModule } from './modules/v1/pets/pets.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { StorageModule } from './storage/storage.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { PrismaModule } from './prisma/prisma.module';
       validate: validateEnv,
     }),
     PrismaModule,
+    StorageModule,
     AuthModule,
     HealthModule,
     OwnersModule,

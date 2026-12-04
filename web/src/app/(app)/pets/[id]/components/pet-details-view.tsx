@@ -25,6 +25,7 @@ import { DELETE_PET_TEXTS, PETS_PATH } from '../../utils/constants';
 import { usePet } from '../../utils/functions';
 import { HealthRecordModal } from './health-record-modal';
 import { HealthRecordTimeline } from './health-record-timeline';
+import { PetPhoto } from './pet-photo';
 
 export function PetDetailsView({ id }: { id: string }) {
   const router = useRouter();
@@ -75,24 +76,27 @@ export function PetDetailsView({ id }: { id: string }) {
         }
       />
 
-      <DetailsSection title="Dados do pet">
-        <DetailsField label="Nome">{pet.name}</DetailsField>
-        <DetailsField label="Espécie">
-          {SPECIES_LABELS[pet.species]}
-        </DetailsField>
-        <DetailsField label="Raça">{pet.breed ?? '-'}</DetailsField>
-        <DetailsField label="Cadastrado em">
-          {formatDateBR(pet.createdAt)}
-        </DetailsField>
-        <DetailsField label="Tutor">
-          <Link href={`/owners/${pet.owner.id}`} className="hover:underline">
-            {pet.owner.name}
-          </Link>
-        </DetailsField>
-        <DetailsField label="Telefone do tutor">
-          {formatPhoneDisplay(pet.owner.phone)}
-        </DetailsField>
-      </DetailsSection>
+      <div className="grid gap-6 lg:grid-cols-[15rem_1fr] lg:items-start">
+        <PetPhoto pet={pet} />
+        <DetailsSection title="Dados do pet">
+          <DetailsField label="Nome">{pet.name}</DetailsField>
+          <DetailsField label="Espécie">
+            {SPECIES_LABELS[pet.species]}
+          </DetailsField>
+          <DetailsField label="Raça">{pet.breed ?? '-'}</DetailsField>
+          <DetailsField label="Cadastrado em">
+            {formatDateBR(pet.createdAt)}
+          </DetailsField>
+          <DetailsField label="Tutor">
+            <Link href={`/owners/${pet.owner.id}`} className="hover:underline">
+              {pet.owner.name}
+            </Link>
+          </DetailsField>
+          <DetailsField label="Telefone do tutor">
+            {formatPhoneDisplay(pet.owner.phone)}
+          </DetailsField>
+        </DetailsSection>
+      </div>
 
       <DetailsCard
         title="Histórico médico"
