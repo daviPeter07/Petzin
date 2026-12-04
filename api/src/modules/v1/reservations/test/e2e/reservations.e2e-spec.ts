@@ -318,33 +318,95 @@ describe('Reservas (e2e)', () => {
     expect(moved.body.code).toBe('PET_HAS_RESERVATIONS');
   });
 
-  it('reservas simultâneas para as mesmas datas nunca ocupam mais que os 15 canis', async () => {
-    const pets: { ownerId: string; petId: string }[] = [];
-    for (let index = 0; index < 20; index++) {
-      const ownerId = await owner(`Tutor ${index}`);
-      pets.push({ ownerId, petId: await pet(ownerId, `Pet ${index}`) });
-    }
+  it.each([1, 2, 3])(
+    'reservas simultâneas para as mesmas datas nunca ocupam mais que os 15 canis (rodada %i)',
+    async () => {
+      const pets: { ownerId: string; petId: string }[] = [];
+      for (let index = 0; index < 20; index++) {
+        const ownerId = await owner(`Tutor ${index}`);
+        pets.push({ ownerId, petId: await pet(ownerId, `Pet ${index}`) });
+      }
+
+      const responses = await Promise.all(
+        pets.map(({ ownerId, petId }) =>
+          book(ownerId, [petId], day(20), day(23)),
+        ),
+      );
+      const statuses = responses.map((response) => response.status);
+
+      expect(statuses.filter((status) => status === 201)).toHaveLength(15);
+      expect(
+        responses
+          .filter((r) => r.status === 409)
+          .map((r) => r.body.code as string),
+      ).toEqual(Array(5).fill('HOTEL_FULL'));
+
+      const kennels = new Set(
+        responses
+          .filter((r) => r.status === 201)
+          .map((r) => r.body.kennel.number as number),
+      );
+      expect(kennels.size).toBe(15);
+    },
+  );
+
+  it('pet que divide canil não vira gato enquanto a reserva não terminou', async () => {
+    const carlos = await owner();
+    const rex = await pet(carlos, 'Rex');
+    const thor = await pet(carlos, 'Thor');
+    const { body: reservation } = await book(
+      carlos,
+      [rex, thor],
+      day(10),
+      day(15),
+    ).expect(201);
+
+    const refused = await api('patch', `/pets/${rex}`)
+      .send({ speciesId: species.CAT })
+      .expect(422);
+    expect(refused.body.code).toBe('PET_SHARES_KENNEL');
+
+    // The same species, or another that shares, is fine.
+    await api('patch', `/pets/${rex}`).send({ name: 'Rex II' }).expect(200);
+
+    // The database refuses it too, even writing straight to it.
+    await expect(
+      testApp.prisma.pet.update({
+        where: { id: rex },
+        data: { speciesId: species.CAT },
+      }),
+    ).rejects.toThrow(/pets_species_keeps_shared_stays|23514/);
+
+    await api('patch', `/reservations/${reservation.id}/cancel`).expect(200);
+    await api('patch', `/pets/${rex}`)
+      .send({ speciesId: species.CAT })
+      .expect(200);
+  });
+
+  it('pet sozinho na reserva pode mudar de espécie', async () => {
+    const carlos = await owner();
+    const rex = await pet(carlos, 'Rex');
+    await book(carlos, [rex], day(10), day(15)).expect(201);
+
+    await api('patch', `/pets/${rex}`)
+      .send({ speciesId: species.CAT })
+      .expect(200);
+  });
+
+  it('o mesmo pet pedido em paralelo vira uma única reserva', async () => {
+    const carlos = await owner();
+    const rex = await pet(carlos, 'Rex');
 
     const responses = await Promise.all(
-      pets.map(({ ownerId, petId }) =>
-        book(ownerId, [petId], day(20), day(23)),
-      ),
+      Array.from({ length: 5 }, () => book(carlos, [rex], day(20), day(23))),
     );
-    const statuses = responses.map((response) => response.status);
 
-    expect(statuses.filter((status) => status === 201)).toHaveLength(15);
+    expect(responses.filter((r) => r.status === 201)).toHaveLength(1);
     expect(
       responses
         .filter((r) => r.status === 409)
         .map((r) => r.body.code as string),
-    ).toEqual(Array(5).fill('HOTEL_FULL'));
-
-    const kennels = new Set(
-      responses
-        .filter((r) => r.status === 201)
-        .map((r) => r.body.kennel.number as number),
-    );
-    expect(kennels.size).toBe(15);
+    ).toEqual(Array(4).fill('PET_ALREADY_BOOKED'));
   });
 
   it('o banco recusa overbooking mesmo escrevendo direto nele', async () => {

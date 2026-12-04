@@ -32,11 +32,6 @@ function partsInAppTimeZone(date: Date): DateParts {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-export function todayInAppTimeZone(reference: Date = new Date()): string {
-  const { year, month, day } = partsInAppTimeZone(reference);
-  return `${year}-${pad(month)}-${pad(day)}`;
-}
-
 export function formatInstantInAppTimeZone(
   value: string | Date,
 ): string | null {

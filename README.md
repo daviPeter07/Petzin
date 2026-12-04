@@ -28,10 +28,24 @@ nem quando duas pessoas reservam ao mesmo tempo.
 
 ## 🧱 Stack
 
-- **API:** NestJS 11, Prisma 6, PostgreSQL 17, Passport + JWT
-- **Front-end:** Next.js 16, shadcn/ui, Tailwind 4, TanStack Query, React Hook Form + Zod, nuqs, Recharts
-- **Testes:** Jest + Supertest na API, Vitest + Testing Library no front
-- **Infra:** Docker Compose
+- **PostgreSQL 17:** a regra mais importante do hotel, nunca dois pets no mesmo canil ao mesmo tempo, vira
+  `EXCLUDE USING gist` com `daterange`, valendo até para quem escreve direto no banco. Dinheiro em `NUMERIC`.
+- **Prisma 6:** migrations versionadas e tipos gerados para o banco; onde o Prisma não alcança (`EXCLUDE`,
+  `CHECK`, triggers) a migration é SQL escrito à mão.
+- **NestJS 11:** módulos e injeção de dependência; pipe e filtro globais deixam a validação e o formato de erro
+  iguais em toda rota. Autenticação com Passport + JWT (access e refresh).
+- **MinIO + sharp:** as fotos dos pets passam pela API, que lê o formato do arquivo, corta e converte para
+  WebP 800×800 antes de gravar num armazenamento S3 próprio.
+- **Next.js 16:** as rotas `/api` do próprio Next guardam os tokens em cookie `httpOnly` e repassam as chamadas
+  para a API, então o navegador nunca vê o token.
+- **TanStack Query + nuqs:** cache das chamadas à API; página, ordenação e filtros das listagens ficam na URL,
+  então dá para recarregar e compartilhar o link de uma tabela filtrada.
+- **React Hook Form + Zod, shadcn/ui, Tailwind 4, Recharts:** formulários com validação tipada, componentes
+  acessíveis para montar a tela e gráficos do painel.
+- **Jest + Supertest e Vitest + Testing Library:** a API é testada contra um PostgreSQL de verdade (inclusive
+  reservas simultâneas); o front, nos componentes e nas regras de tela.
+- **Docker Compose:** `docker compose up --build` sobe banco, armazenamento, API e front de uma vez, e cada
+  parte também sobe sozinha.
 
 ## 🚀 Como rodar
 
@@ -231,7 +245,8 @@ erDiagram
 ## 📋 Regras de negócio
 
 - **Canis:** o hotel tem 15. Cada um recebe 1 pet, ou até **2 cachorros do mesmo tutor**; gatos e outros
-  animais ficam sozinhos.
+  animais ficam sozinhos. Um pet que divide canil em reserva ainda em aberto não pode ter a espécie trocada para
+  uma que não divide.
 - **Diária por canil**, não por pet, cobrada por noite: entrada 10/11 e saída 15/11 são 5 diárias. O dia de
   saída já libera o canil para outra entrada.
 - **Hotel lotado:** a reserva é recusada se nenhum canil ficar livre durante todo o período.

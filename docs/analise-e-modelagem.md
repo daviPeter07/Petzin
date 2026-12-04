@@ -215,6 +215,7 @@ válida mesmo diante de requisições simultâneas ou de alguém escrevendo dire
 | Todos os pets da reserva são do tutor da reserva | FK composta `(pet_id, owner_id)` → `pets(id, owner_id)` |
 | No máximo 2 pets por canil | `slot` com `CHECK (slot IN (1, 2))` + `UNIQUE (reservation_id, slot)` |
 | Dois pets no mesmo canil só se forem cachorros | Trigger em `reservation_pets` |
+| Um pet que divide canil numa reserva confirmada em aberto não muda para uma espécie que não divide | Trigger `BEFORE UPDATE OF species_id` em `pets` (usa a data do banco; a API confere antes, no fuso do hotel) |
 | Saída depois da entrada; diárias e total coerentes | `CHECK (check_out > check_in)`, `CHECK (nights = check_out - check_in)`, `CHECK (total_amount = nights * daily_rate)`, `CHECK (nights <= 90)` |
 | Reserva cancelada tem data de cancelamento, e só ela | `CHECK ((status = 'CANCELLED') = (cancelled_at IS NOT NULL))` |
 | Canil válido; valores positivos | `CHECK (number BETWEEN 1 AND 15)`, `CHECK (amount > 0)` |

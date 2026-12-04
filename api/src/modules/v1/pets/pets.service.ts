@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ReservationStatus } from '@prisma/client';
+import { BusinessRuleException } from '@/common/exceptions/business-rule.exception';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { StateConflictException } from '@/common/exceptions/state-conflict.exception';
 import { PrismaService } from '@/prisma/prisma.service';
 import { StorageService } from '@/storage/storage.service';
+import {
+  todayInTimeZone,
+  toDbDate,
+} from '@/utils/functions/calendar-date.function';
 import {
   pageArgs,
   toPaginated,
@@ -33,6 +40,7 @@ export class PetsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly configService: ConfigService,
   ) {}
 
   private readonly toResponse = (pet: Parameters<typeof toPetResponse>[0]) =>
@@ -93,10 +101,12 @@ export class PetsService {
   async update(id: string, dto: UpdatePetDto): Promise<PetResponse> {
     const current = await this.prisma.pet.findUnique({
       where: { id },
-      select: { ownerId: true },
+      select: { ownerId: true, speciesId: true },
     });
     if (!current) throw new ResourceNotFoundException(RESOURCE, id);
-    if (dto.speciesId) await this.ensureSpeciesExists(dto.speciesId);
+    if (dto.speciesId && dto.speciesId !== current.speciesId) {
+      await this.ensureSpeciesKeepsStays(id, dto.speciesId);
+    }
     if (dto.ownerId && dto.ownerId !== current.ownerId) {
       await this.ensureOwnerExists(dto.ownerId);
       // Past stays belong to the owner who booked them.
@@ -212,6 +222,38 @@ export class PetsService {
       select: { id: true },
     });
     if (!species) throw new ResourceNotFoundException('Espécie', speciesId);
+  }
+
+  /**
+   * A pet that shares a kennel in a stay that hasn't ended can't become a species that doesn't share.
+   * Stays already over don't block, so a wrong species can still be corrected.
+   */
+  private async ensureSpeciesKeepsStays(petId: string, speciesId: string) {
+    const species = await this.prisma.species.findUnique({
+      where: { id: speciesId },
+      select: { canShareKennel: true },
+    });
+    if (!species) throw new ResourceNotFoundException('Espécie', speciesId);
+    if (species.canShareKennel) return;
+
+    const today = todayInTimeZone(
+      this.configService.getOrThrow<string>('hotelTimeZone'),
+    );
+    const sharedStays = await this.prisma.reservationPet.count({
+      where: {
+        petId,
+        status: ReservationStatus.CONFIRMED,
+        checkOut: { gt: toDbDate(today) },
+        reservation: { pets: { some: { petId: { not: petId } } } },
+      },
+    });
+    if (sharedStays > 0) {
+      throw new BusinessRuleException(
+        PET_ERROR_CODES.PET_SHARES_KENNEL,
+        'Este pet divide canil em uma reserva que ainda não terminou. Só cachorros dividem canil: cancele ou ajuste a reserva antes de trocar a espécie.',
+        { sharedStays },
+      );
+    }
   }
 
   private async ensureOwnerExists(ownerId: string) {

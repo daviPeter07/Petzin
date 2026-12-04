@@ -5,7 +5,8 @@ import { nightsBetween } from '@/utils/calendar-date';
 import { DATE_RULE_MESSAGES, PETS_RULE_MESSAGES } from './constants';
 
 type ReservationRules = {
-  today: string;
+  /** Today at the hotel, from the API; unknown while it loads, and then the API does the check. */
+  today?: string;
   /** Whether the pet's species may share a kennel (dogs); undefined while unknown. */
   canShare: (petId: string) => boolean | undefined;
 };
@@ -43,7 +44,7 @@ export function reservationFormSchema({ today, canShare }: ReservationRules) {
         });
       }
 
-      if (checkIn < today) {
+      if (today && checkIn < today) {
         ctx.addIssue({
           code: 'custom',
           path: ['checkIn'],

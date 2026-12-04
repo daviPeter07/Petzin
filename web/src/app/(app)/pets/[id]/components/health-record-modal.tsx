@@ -9,7 +9,7 @@ import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { HEALTH_RECORD_TYPE_OPTIONS } from '@/constants/health-record';
 import { useCreateHealthRecord } from '@/hooks/use-pets';
-import { todayInAppTimeZone } from '@/lib/app-timezone';
+import { useHotelToday } from '@/hooks/use-calendar';
 import { showFormError } from '@/utils/form-errors';
 import {
   HEALTH_RECORD_FORM_FIELDS,
@@ -35,6 +35,7 @@ export function HealthRecordModal({
   onOpenChange: (open: boolean) => void;
 }) {
   const createRecord = useCreateHealthRecord(petId);
+  const today = useHotelToday();
   const form = useForm<HealthRecordFormValues>({
     resolver: zodResolver(healthRecordFormSchema),
     mode: 'onTouched',
@@ -43,9 +44,9 @@ export function HealthRecordModal({
 
   useEffect(() => {
     if (open) {
-      form.reset({ ...EMPTY_RECORD, recordedOn: todayInAppTimeZone() });
+      form.reset({ ...EMPTY_RECORD, recordedOn: today ?? '' });
     }
-  }, [form, open]);
+  }, [form, open, today]);
 
   const submit = form.handleSubmit(async (values) => {
     try {

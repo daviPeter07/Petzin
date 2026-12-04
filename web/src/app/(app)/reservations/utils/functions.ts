@@ -1,6 +1,11 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import {
   BanknoteIcon,
   CalendarCheckIcon,
@@ -9,10 +14,10 @@ import {
 } from 'lucide-react';
 import type { SummaryCard } from '@/components/summary-cards';
 import type { Period } from '@/constants/period';
+import { fetchHotelToday } from '@/hooks/use-calendar';
 import { petsQueryKey } from '@/hooks/use-pets';
 import { reservationsQueryKey } from '@/hooks/use-reservations';
 import type { TableState } from '@/hooks/use-table-state';
-import { todayInAppTimeZone } from '@/lib/app-timezone';
 import { formatCurrencyBR } from '@/lib/format';
 import type {
   Reservation,
@@ -30,19 +35,20 @@ import { toListParams } from '@/utils/table';
 import { RESERVATIONS_PATH } from './constants';
 import type { ReservationFormValues } from './types';
 
-/** First day of the period: stays still in the hotel from then on count. Read when fetching, not on render. */
-const periodStart = (period: Period) =>
+/** First day of the period: stays still in the hotel from then on count. Today comes from the API when fetching. */
+const periodStart = async (queryClient: QueryClient, period: Period) =>
   period === 'all'
     ? undefined
-    : shiftDate(todayInAppTimeZone(), -Number(period));
+    : shiftDate(await fetchHotelToday(queryClient), -Number(period));
 
 export function useReservationsPage(state: TableState, period: Period) {
+  const queryClient = useQueryClient();
   const params = toListParams(state);
   return useQuery({
     queryKey: [...reservationsQueryKey, 'list', params, period],
-    queryFn: ({ signal }) =>
+    queryFn: async ({ signal }) =>
       reservationsService.list(
-        { ...params, from: periodStart(period) },
+        { ...params, from: await periodStart(queryClient, period) },
         signal,
       ),
     placeholderData: keepPreviousData,
@@ -50,10 +56,14 @@ export function useReservationsPage(state: TableState, period: Period) {
 }
 
 export function useReservationsSummary(period: Period) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: [...reservationsQueryKey, 'summary', period],
-    queryFn: ({ signal }) =>
-      reservationsService.summary(periodStart(period), signal),
+    queryFn: async ({ signal }) =>
+      reservationsService.summary(
+        await periodStart(queryClient, period),
+        signal,
+      ),
   });
 }
 

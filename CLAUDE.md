@@ -114,6 +114,8 @@ api/src/
 - Nova diária é uma linha nova em `daily_rates` (tela Configurações); a atual é a mais recente e reservas já feitas mantêm a que copiaram.
 - Espécies ficam na tabela `species` (Cachorro, Gato e Outro vêm da migration; a recepção cadastra outras). Só espécie com `can_share_kennel` (Cachorro) divide canil.
 - Uma reserva ocupa 1 canil com 1 ou 2 pets; 2 só se forem cachorros do mesmo tutor.
+- Trocar a espécie de um pet para uma que não divide canil é recusado (`422 PET_SHARES_KENNEL`) enquanto ele divide canil numa reserva confirmada que ainda não terminou; trigger em `pets` repete a regra no banco. Reservas já encerradas não bloqueiam.
+- "Hoje" no front vem de `GET /calendar/today` (`useHotelToday`, `fetchHotelToday` em `hooks/use-calendar.ts`), não de um fuso fixo; `lib/app-timezone.ts` só formata instantes.
 - Diária por canil e por noite, intervalo `[entrada, saída)`; a diária vigente é copiada para a reserva.
 - Hotel lotado e pet em reservas sobrepostas são recusados na aplicação (transação + `pg_advisory_xact_lock` + `lock_timeout`) e no banco (`EXCLUDE`).
 - Entrada no passado é recusada; no máximo 90 diárias; entrada até 1 ano à frente.

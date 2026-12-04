@@ -46,6 +46,14 @@ describe('reservationFormSchema', () => {
     ]);
   });
 
+  it('sem o "hoje" da API ainda carregado, deixa a checagem de passado para o servidor', () => {
+    const loading = reservationFormSchema({
+      canShare: (id) => sharesKennel[id],
+    });
+    const result = loading.safeParse({ ...valid, checkIn: '2026-12-01' });
+    expect(result.success).toBe(true);
+  });
+
   it('recusa mais de 90 diárias', () => {
     expect(messageOf({ ...valid, checkOut: '2027-03-20' })).toEqual([
       'Uma reserva tem no máximo 90 diárias.',

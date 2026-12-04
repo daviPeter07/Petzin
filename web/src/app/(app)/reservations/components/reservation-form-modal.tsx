@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { CreateEditModal } from '@/components/create-edit-modal/create-edit-modal';
 import { TextField } from '@/components/form/text-field';
+import { useHotelToday } from '@/hooks/use-calendar';
 import { useCreateReservation } from '@/hooks/use-reservations';
-import { todayInAppTimeZone } from '@/lib/app-timezone';
 import type { Pet } from '@/schemas/pet';
 import type { Reservation } from '@/schemas/reservation';
 import { OwnerSelectField } from '@/app/(app)/components/owner-select-field';
@@ -25,9 +25,9 @@ import type { ReservationFormValues } from '../utils/types';
 import { AvailabilitySummary } from './availability-summary';
 import { PetPicker } from './pet-picker';
 
-type ResolverContext = { pets: Pet[] };
+type ResolverContext = { pets: Pet[]; today?: string };
 
-// "Today" and the pets' species are read when validating, never while rendering.
+// The pets' species and today (from the API) are read when validating, never while rendering.
 const resolver: Resolver<ReservationFormValues, ResolverContext> = (
   values,
   context,
@@ -35,7 +35,7 @@ const resolver: Resolver<ReservationFormValues, ResolverContext> = (
 ) =>
   zodResolver(
     reservationFormSchema({
-      today: todayInAppTimeZone(),
+      today: context?.today,
       canShare: (id) =>
         context?.pets.find((pet) => pet.id === id)?.species.canShareKennel,
     }),
@@ -52,9 +52,10 @@ export function ReservationFormModal({
 }) {
   const createReservation = useCreateReservation();
   const [pets, setPets] = useState<Pet[]>([]);
+  const today = useHotelToday();
   const form = useForm<ReservationFormValues, ResolverContext>({
     resolver,
-    context: { pets },
+    context: { pets, today },
     mode: 'onTouched',
     defaultValues: EMPTY_RESERVATION,
   });

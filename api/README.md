@@ -214,7 +214,7 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 | `GET` | `/pets/summary` | Total de pets e quantos de cada espécie |
 | `POST` | `/pets` | Cadastra pet (`ownerId`, `name`, `speciesId`, `breed?`) |
 | `GET` | `/pets/:id` | Pet com tutor (nome e telefone) |
-| `PATCH` | `/pets/:id` | Atualiza pet |
+| `PATCH` | `/pets/:id` | Atualiza pet; trocar a espécie para uma que não divide canil é `422 PET_SHARES_KENNEL` enquanto ele divide canil numa reserva confirmada que ainda não terminou |
 | `DELETE` | `/pets/:id` | Remove pet sem histórico médico (`204`; `409 PET_HAS_HEALTH_RECORDS`); com o módulo de reservas, também sem hospedagens (`409 PET_HAS_RESERVATIONS`) |
 | `PUT` | `/pets/:id/photo` | Envia ou troca a foto (`multipart`, campo `photo`; JPG, PNG ou WebP até 5 MB → 800×800 WebP; `413`, `422 PET_PHOTO_UNSUPPORTED`) |
 | `DELETE` | `/pets/:id/photo` | Remove a foto (`204`) |
@@ -232,6 +232,12 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 | `GET` | `/daily-rates` | Histórico de diárias, da mais recente para a mais antiga (paginado) |
 | `POST` | `/daily-rates` | Define nova diária com `{ "amount": "75.00" }` (string decimal); não altera reservas existentes (`422 DAILY_RATE_UNCHANGED` se for o valor atual) |
 | `GET` | `/availability?checkIn=&checkOut=` | Canis livres, diárias e valor da estadia |
+
+### Calendário
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/calendar/today` | Hoje no fuso do hotel (`{ "today": "2026-12-04", "timeZone": "America/Manaus" }`); o front usa esta data para entrada no passado e filtros |
 
 ### Painel
 

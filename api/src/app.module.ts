@@ -7,6 +7,7 @@ import { appConfig } from './config/app.config';
 import { validateEnv } from './config/env.validation';
 import { AuthModule } from './modules/v1/auth/auth.module';
 import { JwtAuthGuard } from './modules/v1/auth/guards/jwt-auth.guard';
+import { CalendarModule } from './modules/v1/calendar/calendar.module';
 import { DailyRatesModule } from './modules/v1/daily-rates/daily-rates.module';
 import { DashboardModule } from './modules/v1/dashboard/dashboard.module';
 import { HealthModule } from './modules/v1/health/health.module';
@@ -38,6 +39,7 @@ import { StorageModule } from './storage/storage.module';
     KennelsModule,
     DailyRatesModule,
     DashboardModule,
+    CalendarModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
