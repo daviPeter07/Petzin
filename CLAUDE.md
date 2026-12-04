@@ -20,7 +20,7 @@ Na raiz, `docker compose up --build` sobe o sistema inteiro.
 Dentro de `api/`:
 
 ```bash
-docker compose up -d db
+docker compose up -d db minio
 docker compose up --build
 cp .env.example .env
 npm run start:dev
@@ -52,6 +52,7 @@ pnpm typecheck
 api/src/
 ├── config/        app.config, env.validation (Joi), swagger.config
 ├── prisma/        PrismaModule global e PrismaService
+├── storage/       StorageModule global: fotos no MinIO (S3) via AWS SDK v3
 ├── common/        exceptions · filters · pipes · decorators · dto · test
 ├── utils/         constants · functions · helpers
 └── modules/v1/    um módulo por domínio
@@ -95,6 +96,7 @@ api/src/
 - Código em inglês; mensagens ao usuário e documentação em português.
 - Erros de negócio: `ResourceNotFoundException` (404), `StateConflictException` (409), `BusinessRuleException` (422), com `code` estável em MAIÚSCULAS. Códigos genéricos ficam em `utils/constants/error-codes.constants.ts`.
 - Erros de dado nunca viram 500: novos códigos do Prisma ou do PostgreSQL (ex.: `23P01` de `EXCLUDE`) são mapeados em `common/filters/http-exception.filter.ts`.
+- Arquivos (fotos dos pets) passam pela API: `FileInterceptor` + `sharp` (formato lido do próprio arquivo, 800×800 WebP) e `StorageService` grava no MinIO com uma chave nova por envio. O bucket é de leitura pública; a resposta traz `photoUrl`, nunca a chave. A imagem é a `cgr.dev/chainguard/minio` (o MinIO não publica mais imagem oficial).
 - `EXCLUDE`, `CHECK` e triggers vão em migrations SQL escritas à mão (`prisma migrate dev --create-only`).
 - Datas de calendário trafegam como `AAAA-MM-DD`, sem horário; "hoje" é calculado no fuso `HOTEL_TIMEZONE` (`America/Manaus`).
 - Dinheiro em `NUMERIC` no banco, string decimal na API e cálculos em centavos inteiros.
