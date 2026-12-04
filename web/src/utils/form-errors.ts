@@ -1,5 +1,5 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
-import { isApiError } from '@/schemas/base';
+import { handleApiError, isApiError } from '@/schemas/base';
 
 export function applyApiErrors<T extends FieldValues>(
   error: unknown,
@@ -19,4 +19,15 @@ export function applyApiErrors<T extends FieldValues>(
     setError('root.server', { message: error.message });
   }
   return true;
+}
+
+/** Field errors go under their fields; anything else becomes the form's alert. */
+export function showFormError<T extends FieldValues>(
+  error: unknown,
+  setError: UseFormSetError<T>,
+  fields: readonly Path<T>[],
+) {
+  if (!applyApiErrors(error, setError, fields)) {
+    setError('root.server', { message: handleApiError(error) });
+  }
 }

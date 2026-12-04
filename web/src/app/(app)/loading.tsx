@@ -1,4 +1,5 @@
 import {
+  KpiCardsSkeleton,
   PageHeaderSkeleton,
   SkeletonRegion,
   TableSkeleton,
@@ -8,6 +9,7 @@ export default function Loading() {
   return (
     <SkeletonRegion label="Carregando página">
       <PageHeaderSkeleton actions={1} />
+      <KpiCardsSkeleton />
       <TableSkeleton />
     </SkeletonRegion>
   );

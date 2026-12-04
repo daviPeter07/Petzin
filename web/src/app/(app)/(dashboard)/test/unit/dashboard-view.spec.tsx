@@ -33,7 +33,7 @@ describe('DashboardView', () => {
     const links = screen.getAllByRole('link', { name: 'Nova reserva' });
     expect(links).toHaveLength(2);
     links.forEach((link) =>
-      expect(link).toHaveAttribute('href', '/reservations/new'),
+      expect(link).toHaveAttribute('href', '/reservations?action=create'),
     );
   });
 

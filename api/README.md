@@ -190,25 +190,27 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/owners?search=` | Lista tutores (busca por nome ou telefone) |
-| `POST` | `/owners` | Cadastra tutor (`name`, `phone`) |
+| `GET` | `/owners?search=&sort=name\|petsCount\|createdAt` | Lista tutores (busca por nome ou telefone, com ou sem máscara) |
+| `GET` | `/owners/summary` | Indicadores: tutores, pets, tutores sem pet e novos em 30 dias |
+| `POST` | `/owners` | Cadastra tutor (`name`, `phone`; o telefone é guardado só com os dígitos) |
 | `GET` | `/owners/:id` | Tutor com seus pets |
 | `PATCH` | `/owners/:id` | Atualiza tutor — ex.: o novo telefone do Carlos |
-| `DELETE` | `/owners/:id` | Remove tutor sem pets (`409 OWNER_HAS_PETS`) |
+| `DELETE` | `/owners/:id` | Remove tutor sem pets (`204`; `409 OWNER_HAS_PETS`) |
 
 ### Pets e histórico médico
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/pets?search=&species=&ownerId=` | Lista pets |
+| `GET` | `/pets?search=&species=&ownerId=&sort=name\|owner\|createdAt` | Lista pets (`search` busca pelo nome do pet ou do tutor) |
+| `GET` | `/pets/summary` | Total de pets e quantos de cada espécie |
 | `POST` | `/pets` | Cadastra pet (`ownerId`, `name`, `species`, `breed?`) |
-| `GET` | `/pets/:id` | Pet com tutor |
+| `GET` | `/pets/:id` | Pet com tutor (nome e telefone) |
 | `PATCH` | `/pets/:id` | Atualiza pet |
-| `DELETE` | `/pets/:id` | Remove pet sem reservas (`409 PET_HAS_RESERVATIONS`) |
+| `DELETE` | `/pets/:id` | Remove pet sem histórico médico (`204`; `409 PET_HAS_HEALTH_RECORDS`); com o módulo de reservas, também sem hospedagens (`409 PET_HAS_RESERVATIONS`) |
 | `GET` | `/pets/:id/reservations` | Hospedagens do pet |
 | `GET` | `/pets/:id/health-records?type=` | **Histórico médico do pet**, mais recente primeiro |
-| `POST` | `/pets/:id/health-records` | Registra vacina, consulta, medicação, alergia ou observação |
-| `DELETE` | `/pets/:id/health-records/:recordId` | Remove um registro |
+| `POST` | `/pets/:id/health-records` | Registra vacina, consulta, medicação, alergia ou observação (`type`, `recordedOn`, `description`; data futura é `422 HEALTH_RECORD_IN_FUTURE`) |
+| `DELETE` | `/pets/:id/health-records/:recordId` | Remove um registro lançado por engano (`204`) |
 
 ### Canis, diária e disponibilidade
 

@@ -8,6 +8,9 @@ import { validateEnv } from './config/env.validation';
 import { AuthModule } from './modules/v1/auth/auth.module';
 import { JwtAuthGuard } from './modules/v1/auth/guards/jwt-auth.guard';
 import { HealthModule } from './modules/v1/health/health.module';
+import { HealthRecordsModule } from './modules/v1/health-records/health-records.module';
+import { OwnersModule } from './modules/v1/owners/owners.module';
+import { PetsModule } from './modules/v1/pets/pets.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -20,6 +23,9 @@ import { PrismaModule } from './prisma/prisma.module';
     PrismaModule,
     AuthModule,
     HealthModule,
+    OwnersModule,
+    PetsModule,
+    HealthRecordsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

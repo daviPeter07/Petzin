@@ -96,3 +96,44 @@ export function TableSkeleton({ rows = 8 }: { rows?: number }) {
     </Card>
   );
 }
+
+/** A details page: back link, title with actions, a field card and two list cards. */
+export function DetailsSkeleton({
+  label = 'Carregando detalhes',
+}: {
+  label?: string;
+}) {
+  return (
+    <SkeletonRegion label={label}>
+      <Skeleton className="h-5 w-44" />
+      <PageHeaderSkeleton actions={2} />
+      <Card className="gap-4 py-5">
+        <div className="border-b px-5 pb-4">
+          <Skeleton className="h-5 w-32" />
+        </div>
+        <div className="grid gap-4 px-5 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="space-y-2">
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-5 w-32" />
+            </div>
+          ))}
+        </div>
+      </Card>
+      <div className="grid gap-6 lg:grid-cols-2">
+        {Array.from({ length: 2 }, (_, index) => (
+          <Card key={index} className="gap-4 py-5">
+            <div className="border-b px-5 pb-4">
+              <Skeleton className="h-5 w-36" />
+            </div>
+            <div className="space-y-3 px-5">
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-4/5" />
+              <Skeleton className="h-5 w-3/5" />
+            </div>
+          </Card>
+        ))}
+      </div>
+    </SkeletonRegion>
+  );
+}
