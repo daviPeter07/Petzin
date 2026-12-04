@@ -219,11 +219,11 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/kennels` | Os 15 canis, com ocupação de hoje |
-| `PATCH` | `/kennels/:id` | Ativa/desativa (`409 KENNEL_HAS_RESERVATIONS` se houver reserva em andamento ou futura) |
+| `GET` | `/kennels` | Os canis com a ocupação de hoje (`FREE`, `OCCUPIED`, `INACTIVE`), a estadia atual e a próxima |
+| `PATCH` | `/kennels/:id` | Ativa/desativa com `{ "active": false }` (`409 KENNEL_HAS_RESERVATIONS` se houver reserva em andamento ou futura); usa a mesma trava da agenda que a criação de reservas |
 | `GET` | `/daily-rates/current` | Diária atual |
-| `GET` | `/daily-rates` | Histórico de diárias |
-| `POST` | `/daily-rates` | Define nova diária (não altera reservas existentes) |
+| `GET` | `/daily-rates` | Histórico de diárias, da mais recente para a mais antiga (paginado) |
+| `POST` | `/daily-rates` | Define nova diária com `{ "amount": "75.00" }` (string decimal); não altera reservas existentes (`422 DAILY_RATE_UNCHANGED` se for o valor atual) |
 | `GET` | `/availability?checkIn=&checkOut=` | Canis livres, diárias e valor da estadia |
 
 ### Reservas
