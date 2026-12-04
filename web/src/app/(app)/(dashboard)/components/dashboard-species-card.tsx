@@ -8,10 +8,7 @@ import {
 import { DashboardEmpty } from './dashboard-empty';
 import { SPECIES_LABELS } from '@/app/(app)/(dashboard)/utils/constants';
 import { shareOf } from '@/app/(app)/(dashboard)/utils/functions';
-import type {
-  DashboardData,
-  DashboardSpecies,
-} from '@/app/(app)/(dashboard)/utils/types';
+import type { DashboardData, DashboardSpecies } from '@/schemas/dashboard';
 
 const SPECIES_ICONS: Record<DashboardSpecies, LucideIcon> = {
   DOG: DogIcon,

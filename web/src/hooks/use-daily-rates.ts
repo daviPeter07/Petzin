@@ -1,5 +1,6 @@
 'use client';
 
+import { dashboardQueryKey } from './use-dashboard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DailyRatePayload } from '@/schemas/daily-rate';
 import { dailyRatesService } from '@/services/daily-rates';
@@ -24,6 +25,7 @@ export function useCreateDailyRate() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: dailyRatesQueryKey }),
         queryClient.invalidateQueries({ queryKey: reservationsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: dashboardQueryKey }),
       ]),
   });
 }

@@ -14,7 +14,7 @@ import {
   formatVariation,
   variationOf,
 } from '@/app/(app)/(dashboard)/utils/functions';
-import type { DashboardData } from '@/app/(app)/(dashboard)/utils/types';
+import type { DashboardData } from '@/schemas/dashboard';
 
 type KpiProps = {
   icon: LucideIcon;

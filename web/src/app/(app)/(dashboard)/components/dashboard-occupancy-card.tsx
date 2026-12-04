@@ -17,7 +17,7 @@ import {
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { DashboardEmpty } from './dashboard-empty';
 import { occupancyRate } from '@/app/(app)/(dashboard)/utils/functions';
-import type { DashboardData } from '@/app/(app)/(dashboard)/utils/types';
+import type { DashboardData } from '@/schemas/dashboard';
 
 const CONFIG = {
   occupied: { label: 'Ocupados', color: 'var(--primary)' },

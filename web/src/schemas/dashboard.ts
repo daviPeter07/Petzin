@@ -1,4 +1,6 @@
-export type DashboardSpecies = 'DOG' | 'CAT' | 'OTHER';
+import type { PetSpecies } from './pet';
+
+export type DashboardSpecies = PetSpecies;
 
 export type DashboardData = {
   revenue: { current: string; previous: string };

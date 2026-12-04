@@ -1,16 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { withNuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { describe, expect, it } from 'vitest';
-import { DashboardView } from '@/app/(app)/(dashboard)/components/dashboard-view';
+import { DashboardContent } from '@/app/(app)/(dashboard)/components/dashboard-content';
 import { EMPTY_DASHBOARD } from '@/app/(app)/(dashboard)/utils/constants';
 
 function renderDashboard(searchParams = '') {
-  return render(<DashboardView data={EMPTY_DASHBOARD} />, {
+  return render(<DashboardContent data={EMPTY_DASHBOARD} />, {
     wrapper: withNuqsTestingAdapter({ searchParams }),
   });
 }
 
-describe('DashboardView', () => {
+describe('DashboardContent', () => {
   it('mostra estados vazios enquanto não há reservas', () => {
     renderDashboard();
 

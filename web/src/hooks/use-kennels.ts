@@ -1,5 +1,6 @@
 'use client';
 
+import { dashboardQueryKey } from './use-dashboard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { kennelsService } from '@/services/kennels';
 import { reservationsQueryKey } from './use-reservations';
@@ -23,6 +24,7 @@ export function useSetKennelActive() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: kennelsQueryKey }),
         queryClient.invalidateQueries({ queryKey: reservationsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: dashboardQueryKey }),
       ]),
   });
 }

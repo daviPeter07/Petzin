@@ -226,6 +226,12 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 | `POST` | `/daily-rates` | Define nova diária com `{ "amount": "75.00" }` (string decimal); não altera reservas existentes (`422 DAILY_RATE_UNCHANGED` se for o valor atual) |
 | `GET` | `/availability?checkIn=&checkOut=` | Canis livres, diárias e valor da estadia |
 
+### Painel
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/dashboard?period=7\|30\|90` | Receita e reservas das estadias que começaram no período (com o período anterior para comparar), pets que entram e saem hoje, receita por dia, reservas por mês (últimos 6), ocupação de hoje e estadias por espécie; canceladas ficam de fora |
+
 ### Reservas
 
 | Método | Rota | Descrição |

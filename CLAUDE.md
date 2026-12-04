@@ -106,6 +106,7 @@ api/src/
 ## Regras de negócio
 
 - 15 canis fixos e a diária inicial (R$ 70,00), criados pela migration `reservations`. Canil pode ser desativado (tela Canis), exceto com reserva em andamento ou futura; a desativação pega a mesma trava da agenda que a criação de reserva.
+- Painel: `GET /dashboard?period=` calcula tudo no fuso do hotel a partir das estadias que começaram no período (canceladas fora); no front, `DashboardContent` só mostra e `DashboardView` busca. Mutations de reservas, canis e diária invalidam `dashboardQueryKey`.
 - Nova diária é uma linha nova em `daily_rates` (tela Configurações); a atual é a mais recente e reservas já feitas mantêm a que copiaram.
 - Uma reserva ocupa 1 canil com 1 ou 2 pets; 2 só se forem cachorros do mesmo tutor.
 - Diária por canil e por noite, intervalo `[entrada, saída)`; a diária vigente é copiada para a reserva.

@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/chart';
 import { formatMonthYearBR } from '@/lib/format';
 import { DashboardEmpty } from './dashboard-empty';
-import type { DashboardData } from '@/app/(app)/(dashboard)/utils/types';
+import type { DashboardData } from '@/schemas/dashboard';
 
 const CONFIG = {
   reservations: { label: 'Reservas', color: 'var(--chart-1)' },
