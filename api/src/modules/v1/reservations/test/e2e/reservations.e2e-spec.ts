@@ -319,7 +319,7 @@ describe('Reservas (e2e)', () => {
   });
 
   it.each([1, 2, 3])(
-    'CONCURRENCY - reservas simultâneas para as mesmas datas nunca ocupam mais que os 15 canis (rodada %i)',
+    'CONCURRENCY - CONCURRENCY - reservas simultâneas para as mesmas datas nunca ocupam mais que os 15 canis (rodada %i)',
     async () => {
       const pets: { ownerId: string; petId: string }[] = [];
       for (let index = 0; index < 20; index++) {
@@ -393,7 +393,7 @@ describe('Reservas (e2e)', () => {
       .expect(200);
   });
 
-  it('CONCURRENCY - o mesmo pet pedido em paralelo vira uma única reserva', async () => {
+  it('CONCURRENCY - CONCURRENCY - o mesmo pet pedido em paralelo vira uma única reserva', async () => {
     const carlos = await owner();
     const rex = await pet(carlos, 'Rex');
 
