@@ -1,5 +1,6 @@
 'use client';
 
+import { dashboardQueryKey } from './use-dashboard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReservationPayload } from '@/schemas/reservation';
 import { reservationsService } from '@/services/reservations';
@@ -16,6 +17,7 @@ function useInvalidateReservations() {
       // Owner and pet pages list their stays.
       queryClient.invalidateQueries({ queryKey: ownersQueryKey }),
       queryClient.invalidateQueries({ queryKey: petsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: dashboardQueryKey }),
     ]);
 }
 

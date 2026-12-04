@@ -160,3 +160,19 @@ export function KennelsSkeleton() {
     </SkeletonRegion>
   );
 }
+
+/** The dashboard: header with period and action, KPIs and four chart cards. */
+export function DashboardSkeleton() {
+  return (
+    <SkeletonRegion label="Carregando painel">
+      <PageHeaderSkeleton actions={2} />
+      <KpiCardsSkeleton />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <ChartCardSkeleton className="lg:col-span-2" />
+        <ChartCardSkeleton />
+        <ChartCardSkeleton className="lg:col-span-2" />
+        <ChartCardSkeleton />
+      </div>
+    </SkeletonRegion>
+  );
+}

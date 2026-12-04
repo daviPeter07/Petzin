@@ -1,4 +1,4 @@
-import type { DashboardData, DashboardSpecies } from './types';
+import type { DashboardData, DashboardSpecies } from '@/schemas/dashboard';
 
 export const SPECIES_LABELS: Record<DashboardSpecies, string> = {
   DOG: 'Cães',
