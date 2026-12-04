@@ -1,12 +1,8 @@
-import { PageHeader } from "@/components/layout/page-header";
-import { Metadata } from "next";
+import type { Metadata } from 'next';
+import { PetsView } from './components/pets-view';
 
 export const metadata: Metadata = { title: 'Pets' };
 
-export default function ReservationsPage() {
-  return (
-    <PageHeader
-    title="Pets"
-    />
-  );
+export default function PetsPage() {
+  return <PetsView />;
 }

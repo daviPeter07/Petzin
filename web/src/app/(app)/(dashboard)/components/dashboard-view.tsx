@@ -2,7 +2,6 @@
 
 import { PeriodFilter } from '@/components/filters/period-filter';
 import { PageHeader } from '@/components/layout/page-header';
-import { PrimaryAction } from '@/components/layout/primary-action';
 import { DashboardKpiCards } from './dashboard-kpi-cards';
 import { DashboardMonthlyChart } from './dashboard-monthly-chart';
 import { DashboardOccupancyCard } from './dashboard-occupancy-card';
@@ -25,12 +24,11 @@ export function DashboardView({
       <PageHeader
         title="Painel"
         description="Visão geral da hospedagem e do desempenho do hotel."
-        actions={
-          <>
-            <PeriodFilter />
-            <PrimaryAction href="/reservations/new" label="Nova reserva" />
-          </>
-        }
+        actions={<PeriodFilter />}
+        primaryAction={{
+          href: '/reservations?action=create',
+          label: 'Nova reserva',
+        }}
       />
 
       <DashboardKpiCards data={data} />
