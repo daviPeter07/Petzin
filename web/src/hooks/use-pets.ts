@@ -49,6 +49,23 @@ export function useDeletePet() {
   });
 }
 
+export function useUploadPetPhoto() {
+  const invalidate = useInvalidatePets();
+  return useMutation({
+    mutationFn: ({ id, photo }: { id: string; photo: File }) =>
+      petsService.uploadPhoto(id, photo),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useRemovePetPhoto() {
+  const invalidate = useInvalidatePets();
+  return useMutation({
+    mutationFn: (id: string) => petsService.removePhoto(id),
+    onSuccess: () => invalidate(),
+  });
+}
+
 export function useCreateHealthRecord(petId: string) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  photoProblem,
   toHealthRecordPayload,
   toPetFormValues,
   toPetPayload,
@@ -61,5 +62,24 @@ describe('registro do histórico', () => {
       recordedOn: '2026-11-10',
       description: 'V10',
     });
+  });
+});
+
+describe('photoProblem', () => {
+  const file = (type: string, size: number) =>
+    new File([new Uint8Array(size)], 'foto', { type });
+
+  it('aceita JPG, PNG e WebP até 5 MB', () => {
+    expect(photoProblem(file('image/jpeg', 1024))).toBeNull();
+    expect(photoProblem(file('image/webp', 5 * 1024 * 1024))).toBeNull();
+  });
+
+  it('recusa outros formatos e arquivos grandes antes de enviar', () => {
+    expect(photoProblem(file('image/gif', 1024))).toBe(
+      'Envie uma foto em JPG, PNG ou WebP.',
+    );
+    expect(photoProblem(file('image/png', 5 * 1024 * 1024 + 1))).toBe(
+      'A foto pode ter no máximo 5 MB.',
+    );
   });
 });

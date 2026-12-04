@@ -39,19 +39,22 @@ class ApiClient {
     } = {},
   ): Promise<ApiResponse<T>> {
     const { params, data, signal } = options;
+    // FormData (file uploads) sets its own multipart boundary; everything else is JSON.
+    const isForm = data instanceof FormData;
     const response = await fetch(
       `${this.baseUrl}${url}${toQueryString(params)}`,
       {
         method,
         signal,
         headers:
-          data === undefined
+          data === undefined || isForm
             ? { Accept: 'application/json' }
             : {
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
               },
-        body: data === undefined ? undefined : JSON.stringify(data),
+        body:
+          data === undefined ? undefined : isForm ? data : JSON.stringify(data),
       },
     );
 

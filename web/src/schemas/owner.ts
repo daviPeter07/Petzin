@@ -15,6 +15,7 @@ export interface OwnerDetails extends Owner {
     name: string;
     species: PetSpecies;
     breed: string | null;
+    photoUrl: string | null;
   }[];
 }
 
