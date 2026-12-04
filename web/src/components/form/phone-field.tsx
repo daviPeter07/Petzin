@@ -6,6 +6,7 @@ import {
   type FieldValues,
   type Path,
 } from 'react-hook-form';
+import { RequiredMark } from './required-mark';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { formatPhoneInput } from '@/utils/form-fields';
@@ -14,19 +15,25 @@ type PhoneFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: Path<T>;
   label: string;
+  /** Shows the red asterisk; validation stays in the form's schema. */
+  required?: boolean;
 };
 
 export function PhoneField<T extends FieldValues>({
   control,
   name,
   label,
+  required = false,
 }: PhoneFieldProps<T>) {
   const { field, fieldState } = useController({ control, name });
   const inputId = `field-${name}`;
 
   return (
     <Field data-invalid={fieldState.invalid}>
-      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+      <FieldLabel htmlFor={inputId}>
+        {label}
+        {required && <RequiredMark />}
+      </FieldLabel>
       <Input
         {...field}
         id={inputId}

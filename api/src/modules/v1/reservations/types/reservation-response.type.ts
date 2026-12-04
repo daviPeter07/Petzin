@@ -1,4 +1,4 @@
-import type { PetSpecies } from '@prisma/client';
+import type { SpeciesSummary } from '../../species/types/species-response.type';
 import type { ReservationStage } from '../reservations.constants';
 
 export type ReservationResponse = {
@@ -16,7 +16,7 @@ export type ReservationResponse = {
   pets: {
     id: string;
     name: string;
-    species: PetSpecies;
+    species: SpeciesSummary;
     breed: string | null;
     photoUrl: string | null;
   }[];
@@ -35,6 +35,8 @@ export type AvailabilityResponse = {
 };
 
 export type ReservationsSummaryResponse = {
+  /** Today in the hotel's time zone, for links such as "entradas hoje". */
+  today: string;
   reservations: number;
   revenue: string;
   hostedPets: number;

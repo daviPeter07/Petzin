@@ -16,11 +16,10 @@ import { PetAvatar } from '@/components/pet-avatar';
 import { DetailsSkeleton } from '@/components/skeleton/page-skeletons';
 import { DeleteConfirmDialog } from '@/components/table/delete-confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { SPECIES_LABELS } from '@/constants/pet';
+import { WhatsAppPhone } from '@/components/whatsapp/whatsapp-phone';
 import { RESERVATION_STATUS } from '@/constants/reservation';
 import { useCancelReservation } from '@/hooks/use-reservations';
 import { formatCurrencyBR, formatDateBR, formatDateTimeBR } from '@/lib/format';
-import { formatPhoneDisplay } from '@/utils/form-fields';
 import {
   CANCEL_RESERVATION_TEXTS,
   RESERVATIONS_PATH,
@@ -89,7 +88,7 @@ export function ReservationDetailsView({ id }: { id: string }) {
           </Link>
         </DetailsField>
         <DetailsField label="Telefone">
-          {formatPhoneDisplay(reservation.owner.phone)}
+          <WhatsAppPhone phone={reservation.owner.phone} />
         </DetailsField>
         {reservation.cancelledAt && (
           <DetailsField label="Cancelada em">
@@ -118,7 +117,7 @@ export function ReservationDetailsView({ id }: { id: string }) {
                   {pet.name}
                 </Link>
                 <span className="text-muted-foreground text-sm">
-                  {SPECIES_LABELS[pet.species]}
+                  {pet.species.name}
                   {pet.breed && ` · ${pet.breed}`}
                 </span>
               </li>

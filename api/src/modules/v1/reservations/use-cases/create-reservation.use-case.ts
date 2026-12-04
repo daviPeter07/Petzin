@@ -69,7 +69,12 @@ export class CreateReservationUseCase {
 
     const pets = await tx.pet.findMany({
       where: { id: { in: petIds } },
-      select: { id: true, name: true, ownerId: true, species: true },
+      select: {
+        id: true,
+        name: true,
+        ownerId: true,
+        species: { select: { canShareKennel: true } },
+      },
     });
     const missing = petIds.find((id) => !pets.some((pet) => pet.id === id));
     if (missing) throw new ResourceNotFoundException('Pet', missing);

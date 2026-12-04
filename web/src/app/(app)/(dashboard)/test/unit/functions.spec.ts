@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  comparisonDetails,
   formatVariation,
   occupancyRate,
   shareOf,
@@ -35,5 +36,41 @@ describe('shareOf', () => {
   it('arredonda a fatia do total', () => {
     expect(shareOf(1, 3)).toBe(33);
     expect(shareOf(0, 0)).toBe(0);
+  });
+});
+
+describe('comparisonDetails', () => {
+  it('mostra as datas do período e do anterior', () => {
+    expect(
+      comparisonDetails({
+        current: { from: '2026-11-05', to: '2026-12-04' },
+        previous: { from: '2026-10-06', to: '2026-11-04' },
+      }),
+    ).toMatchObject({
+      title: 'Comparação',
+      lines: [
+        'Período: 05/11/2026 a 04/12/2026',
+        'Anterior: 06/10/2026 a 04/11/2026',
+      ],
+    });
+  });
+
+  it('em todo o período, explica que não há com o que comparar', () => {
+    const details = comparisonDetails({
+      current: { from: '2026-07-10', to: '2026-12-04' },
+      previous: null,
+    });
+    expect(details?.hint).toBe('Todo o período');
+    expect(details?.lines[0]).toBe(
+      'Desde 10/07/2026, a primeira estadia, até hoje.',
+    );
+  });
+
+  it('sem nenhuma estadia, não inventa data de início', () => {
+    const details = comparisonDetails(
+      { current: { from: '2026-12-04', to: '2026-12-04' }, previous: null },
+      false,
+    );
+    expect(details?.lines[0]).toBe('Ainda não há estadias registradas.');
   });
 });

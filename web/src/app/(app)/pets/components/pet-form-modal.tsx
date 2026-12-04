@@ -4,12 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { CreateEditModal } from '@/components/create-edit-modal/create-edit-modal';
-import { SelectField } from '@/components/form/select-field';
 import { TextField } from '@/components/form/text-field';
-import { SPECIES_OPTIONS } from '@/constants/pet';
-import { useOwnerOptions } from '@/hooks/use-owners';
 import { useCreatePet, useUpdatePet } from '@/hooks/use-pets';
 import type { Pet } from '@/schemas/pet';
+import { OwnerSelectField } from '@/app/(app)/components/owner-select-field';
+import { SpeciesSelectField } from '@/app/(app)/components/species-select-field';
 import { showFormError } from '@/utils/form-errors';
 import { PET_FORM_FIELDS, PET_MODAL_TEXT } from '../utils/constants';
 import { toPetFormValues, toPetPayload } from '../utils/functions';
@@ -31,7 +30,6 @@ export function PetFormModal({
   defaultOwnerId,
 }: PetFormModalProps) {
   const mode = pet ? 'edit' : 'create';
-  const owners = useOwnerOptions();
   const createPet = useCreatePet();
   const updatePet = useUpdatePet();
   const form = useForm<PetFormValues>({
@@ -71,30 +69,16 @@ export function PetFormModal({
         name="name"
         label="Nome"
         placeholder="Rex"
+        required
       />
-      <SelectField
-        control={form.control}
-        name="species"
-        label="Espécie"
-        placeholder="Escolha a espécie"
-        options={SPECIES_OPTIONS}
-      />
+      <SpeciesSelectField control={form.control} name="speciesId" />
       <TextField
         control={form.control}
         name="breed"
-        label="Raça (opcional)"
+        label="Raça"
         placeholder="Labrador, vira-lata…"
       />
-      <SelectField
-        control={form.control}
-        name="ownerId"
-        label="Tutor"
-        placeholder={
-          owners.isPending ? 'Carregando tutores…' : 'Escolha o tutor'
-        }
-        options={owners.options}
-        disabled={owners.isPending}
-      />
+      <OwnerSelectField control={form.control} name="ownerId" />
     </CreateEditModal>
   );
 }

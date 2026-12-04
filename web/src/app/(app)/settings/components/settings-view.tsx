@@ -58,7 +58,7 @@ export function SettingsView() {
         description="Diária do hotel e histórico de valores."
       />
 
-      <Card className="from-primary/10 to-card flex-col gap-4 bg-linear-to-br p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <p className="text-muted-foreground text-sm font-medium">
             Diária por canil

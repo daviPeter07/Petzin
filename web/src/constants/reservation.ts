@@ -6,7 +6,7 @@ export const RESERVATION_STATUS: Record<
   { label: string; tone: StatusTone }
 > = {
   CONFIRMED: { label: 'Confirmada', tone: 'success' },
-  IN_PROGRESS: { label: 'Hospedado', tone: 'highlight' },
+  IN_PROGRESS: { label: 'Hospedado', tone: 'tertiary' },
   COMPLETED: { label: 'Concluída', tone: 'muted' },
   CANCELLED: { label: 'Cancelada', tone: 'danger' },
 };

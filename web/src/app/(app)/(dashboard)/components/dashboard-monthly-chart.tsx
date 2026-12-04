@@ -19,7 +19,7 @@ import { DashboardEmpty } from './dashboard-empty';
 import type { DashboardData } from '@/schemas/dashboard';
 
 const CONFIG = {
-  reservations: { label: 'Reservas', color: 'var(--chart-1)' },
+  reservations: { label: 'Reservas', color: 'var(--chart-2)' },
 } satisfies ChartConfig;
 
 export function DashboardMonthlyChart({
@@ -32,7 +32,7 @@ export function DashboardMonthlyChart({
       <CardHeader>
         <CardTitle>Reservas por mês</CardTitle>
         <CardDescription>
-          Reservas confirmadas nos últimos meses.
+          Estadias iniciadas em cada mês, sem as canceladas.
         </CardDescription>
       </CardHeader>
       {months.length === 0 ? (

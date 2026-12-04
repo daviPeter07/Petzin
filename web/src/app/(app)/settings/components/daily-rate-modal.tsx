@@ -60,6 +60,7 @@ export function DailyRateModal({
         control={form.control}
         name="amount"
         label="Nova diária por canil"
+        required
         description={
           currentAmount
             ? `Hoje é ${formatCurrencyBR(currentAmount)} por noite.`

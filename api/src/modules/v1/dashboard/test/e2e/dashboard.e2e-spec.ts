@@ -1,6 +1,7 @@
 import { createAccessToken } from '@/common/test/helpers/auth-token';
 import { cleanDatabase } from '@/common/test/helpers/clean-database';
 import { createTestApp, TestApp } from '@/common/test/helpers/create-test-app';
+import { speciesIds } from '@/common/test/helpers/species';
 import {
   shiftDate,
   toDbDate,
@@ -10,6 +11,7 @@ import {
 describe('Painel (e2e)', () => {
   let testApp: TestApp;
   let token: string;
+  let species: Awaited<ReturnType<typeof speciesIds>>;
   const today = todayInTimeZone('America/Manaus');
   const day = (offset: number) => shiftDate(today, offset);
 
@@ -22,6 +24,7 @@ describe('Painel (e2e)', () => {
   beforeAll(async () => {
     testApp = await createTestApp();
     token = await createAccessToken(testApp);
+    species = await speciesIds(testApp);
   });
 
   beforeEach(() => cleanDatabase(testApp));
@@ -84,9 +87,14 @@ describe('Painel (e2e)', () => {
       phone: '11999999999',
     });
     const carlosId = carlos.id as string;
-    const pet = async (name: string, species: string) =>
-      (await api('post', '/pets').send({ ownerId: carlos.id, name, species }))
-        .body.id as string;
+    const pet = async (name: string, code: keyof typeof species) =>
+      (
+        await api('post', '/pets').send({
+          ownerId: carlos.id,
+          name,
+          speciesId: species[code],
+        })
+      ).body.id as string;
     const rex = await pet('Rex', 'DOG');
     const mel = await pet('Mel', 'DOG');
     const luna = await pet('Luna', 'CAT');
@@ -129,10 +137,23 @@ describe('Painel (e2e)', () => {
     });
     expect(body.occupancy).toEqual({ occupied: 1, free: 13, inactive: 1 });
     expect(body.staysBySpecies).toEqual([
-      { species: 'DOG', stays: 2 },
-      { species: 'CAT', stays: 1 },
+      { species: { id: species.DOG, name: 'Cachorro' }, stays: 2 },
+      { species: { id: species.CAT, name: 'Gato' }, stays: 1 },
     ]);
     expect(body.reservationsByMonth).toHaveLength(6);
+    expect(body.comparison).toEqual({
+      current: { from: day(-6), to: today },
+      previous: { from: day(-13), to: day(-7) },
+    });
+
+    const { body: all } = await api('get', '/dashboard?period=all').expect(200);
+    expect(all.comparison).toEqual({
+      current: { from: day(-10), to: today },
+      previous: null,
+    });
+    expect(all.revenue).toEqual({ current: '420.00', previous: null });
+    expect(all.reservations).toEqual({ current: 3, previous: null });
+    expect(all.revenueByDay).toHaveLength(11);
 
     await api('get', '/dashboard?period=15').expect(400);
   });

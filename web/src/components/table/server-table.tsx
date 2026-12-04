@@ -13,6 +13,11 @@ import { LightSheet } from '@/components/layout/light-sheet';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { TableState } from '@/hooks/use-table-state';
+import {
+  PrimaryActionButton,
+  PrimaryActionFab,
+  type PrimaryActionProps,
+} from '@/components/layout/primary-action';
 import { cn } from '@/lib/utils';
 import { ColumnFilter, type ColumnFilterConfig } from './column-filter';
 import { DeleteConfirmDialog, type DeleteTexts } from './delete-confirm-dialog';
@@ -39,6 +44,8 @@ type ServerTableProps<T extends { id: string }> = {
   isFetching?: boolean;
   /** Filters outside the columns, like the period; shown above the table and in the phone sheet. */
   toolbar?: ReactNode;
+  /** "Novo tutor": button at the left of the toolbar on desktop, floating + on phones. */
+  primaryAction?: PrimaryActionProps;
   itemName: (row: T) => string;
   onView?: (row: T) => void;
   onEdit?: (row: T) => void;
@@ -60,6 +67,7 @@ export function ServerTable<T extends { id: string }>({
   isLoading = false,
   isFetching = false,
   toolbar,
+  primaryAction,
   itemName,
   onView,
   onEdit,
@@ -114,13 +122,17 @@ export function ServerTable<T extends { id: string }>({
     <section aria-label={title} className="space-y-4">
       <div
         className={cn(
-          'hidden items-center justify-end gap-2',
-          hasFilters && 'md:flex',
+          'hidden items-center gap-2',
+          (hasFilters || primaryAction) && 'md:flex',
         )}
       >
-        {clearFiltersButton}
-        {toolbar}
+        {primaryAction && <PrimaryActionButton {...primaryAction} />}
+        <div className="ml-auto flex items-center gap-2">
+          {clearFiltersButton}
+          {toolbar}
+        </div>
       </div>
+      {primaryAction && <PrimaryActionFab {...primaryAction} />}
 
       <div
         className={cn(
@@ -146,7 +158,7 @@ export function ServerTable<T extends { id: string }>({
 
       <div className="bg-card hidden overflow-x-auto rounded-xl border md:block">
         <table className="w-full text-sm">
-          <thead className="from-primary/10 to-card bg-linear-to-b">
+          <thead className="from-primary/10 dark:from-muted to-card bg-linear-to-b">
             <tr className="border-b">
               {columns.map((column) => (
                 <th
@@ -243,10 +255,7 @@ export function ServerTable<T extends { id: string }>({
           </li>
         ) : (
           rows.map((row) => (
-            <li
-              key={row.id}
-              className="bg-card from-primary/5 to-card rounded-xl border bg-linear-to-br p-3"
-            >
+            <li key={row.id} className="bg-card rounded-xl border p-3">
               <dl>
                 {columns.map((column) => (
                   <div

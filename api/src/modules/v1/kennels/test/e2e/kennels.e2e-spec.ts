@@ -1,6 +1,7 @@
 import { createAccessToken } from '@/common/test/helpers/auth-token';
 import { cleanDatabase } from '@/common/test/helpers/clean-database';
 import { createTestApp, TestApp } from '@/common/test/helpers/create-test-app';
+import { speciesIds } from '@/common/test/helpers/species';
 import {
   shiftDate,
   todayInTimeZone,
@@ -11,6 +12,7 @@ type Kennel = { id: string; number: number; status: string; active: boolean };
 describe('Canis e diária (e2e)', () => {
   let testApp: TestApp;
   let token: string;
+  let species: Awaited<ReturnType<typeof speciesIds>>;
   const today = todayInTimeZone('America/Manaus');
   const day = (offset: number) => shiftDate(today, offset);
 
@@ -28,7 +30,7 @@ describe('Canis e diária (e2e)', () => {
     const { body: pet } = await api('post', '/pets').send({
       ownerId: owner.id,
       name,
-      species: 'DOG',
+      speciesId: species.DOG,
     });
     return { ownerId: owner.id as string, petIds: [pet.id as string] };
   }
@@ -39,6 +41,7 @@ describe('Canis e diária (e2e)', () => {
   beforeAll(async () => {
     testApp = await createTestApp();
     token = await createAccessToken(testApp);
+    species = await speciesIds(testApp);
   });
 
   beforeEach(() => cleanDatabase(testApp));

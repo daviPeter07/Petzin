@@ -6,6 +6,6 @@ export const KENNEL_STATUS: Record<
   { label: string; tone: StatusTone }
 > = {
   FREE: { label: 'Livre', tone: 'success' },
-  OCCUPIED: { label: 'Ocupado', tone: 'highlight' },
+  OCCUPIED: { label: 'Ocupado', tone: 'tertiary' },
   INACTIVE: { label: 'Inativo', tone: 'muted' },
 };

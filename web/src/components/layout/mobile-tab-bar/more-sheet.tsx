@@ -30,10 +30,7 @@ export function MoreSheet({ open, onOpenChange, pathname }: MoreSheetProps) {
     const isActive = isAtHref(pathname, item.href);
 
     return (
-      <li
-        key={item.key}
-        className={item.key === 'dashboard' ? 'col-span-2' : undefined}
-      >
+      <li key={item.key}>
         <Link
           href={item.href}
           onClick={() => onOpenChange(false)}

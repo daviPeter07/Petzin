@@ -15,6 +15,7 @@ import { KennelsModule } from './modules/v1/kennels/kennels.module';
 import { OwnersModule } from './modules/v1/owners/owners.module';
 import { PetsModule } from './modules/v1/pets/pets.module';
 import { ReservationsModule } from './modules/v1/reservations/reservations.module';
+import { SpeciesModule } from './modules/v1/species/species.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
 
@@ -31,6 +32,7 @@ import { StorageModule } from './storage/storage.module';
     HealthModule,
     OwnersModule,
     PetsModule,
+    SpeciesModule,
     HealthRecordsModule,
     ReservationsModule,
     KennelsModule,

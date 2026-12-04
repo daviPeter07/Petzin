@@ -36,8 +36,9 @@ A avaliação olha qualidade de código, modelagem, tratamento de exceções (da
 
 - Cadastrar, editar, listar (busca por nome, filtro por espécie e por tutor), consultar e excluir pets.
 - Todo pet pertence a um tutor e tem **nome e espécie** obrigatórios; a raça é opcional.
-- A espécie é uma lista fixa — **cachorro, gato, outro** — e não texto livre, porque a regra do canil depende
-  dela: "Cachorra" ou "cão" escritos à mão quebrariam a verificação.
+- A espécie vem de uma lista — começa com **cachorro, gato, outro** — e não de texto livre, porque a regra do canil
+  depende dela: "Cachorra" ou "cão" escritos à mão quebrariam a verificação. A recepção pode cadastrar espécies
+  novas (sem repetir nome); só cachorro divide canil.
 - **Pet com reservas não pode ser excluído** (`409`), para não apagar o histórico de hospedagens.
 
 ## Histórico médico

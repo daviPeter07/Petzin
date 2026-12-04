@@ -54,7 +54,8 @@ cp .env.example .env              # 1. variáveis de ambiente
 npm install                       # 2. dependências
 docker compose up -d db minio     # 3. PostgreSQL (5432) e MinIO (9000, console 9001)
 npm run prisma:deploy             # 4. aplica as migrations (inclui os 15 canis e a diária inicial)
-npm run start:dev                 # 5. API em http://localhost:3333 com hot reload
+npm run prisma:seed               # 5. opcional: dados de exemplo e o login do SEED_USER_* do .env
+npm run start:dev                 # 6. API em http://localhost:3333 com hot reload
 ```
 
 > Se a porta 5432 já estiver em uso, troque `POSTGRES_PORT` e a porta da `DATABASE_URL` no `.env`.
@@ -78,6 +79,7 @@ Validadas no boot com Joi: a API não sobe com configuração faltando ou invál
 | `JWT_REFRESH_SECRET` | — | Segredo do refresh token, mín. 32 caracteres (**obrigatória**) |
 | `JWT_EXPIRES_IN` | `1d` | Validade do access token |
 | `JWT_REFRESH_EXPIRES_IN` | `7d` | Validade do refresh token |
+| `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` / `SEED_USER_NAME` | — | Login criado pelo `npm run prisma:seed`; sem e-mail e senha, o seed não cria usuário |
 | `STORAGE_ENDPOINT` | `http://localhost:9000` | Endereço S3 que a API usa para gravar as fotos (no Docker, `http://minio:9000`) |
 | `STORAGE_PUBLIC_URL` | `http://localhost:9000` | Endereço que o navegador usa para ver as fotos |
 | `STORAGE_BUCKET` / `STORAGE_REGION` | `petzin` / `us-east-1` | Bucket (criado pela API na subida, com leitura pública) e região |
@@ -94,6 +96,7 @@ Em produção, gere os segredos com `openssl rand -hex 32`.
 | `npm run build` / `npm run start:prod` | Build e execução de produção |
 | `npm run prisma:migrate -- --name <nome>` | Cria e aplica uma migration (desenvolvimento) |
 | `npm run prisma:deploy` | Aplica migrations pendentes |
+| `npm run prisma:seed` | Dados de exemplo (tutores, pets, histórico médico, reservas passadas, de hoje e futuras) e o login do `.env`; recusa se já houver tutores, `-- --reset` apaga e recria |
 | `npm run prisma:generate` | Gera o Prisma Client |
 | `npm run prisma:studio` | Interface visual do banco |
 | `npm test` | Testes de unidade |
@@ -105,12 +108,14 @@ Em produção, gere os segredos com `openssl rand -hex 32`.
 
 ```bash
 npm test                    # unidade: não precisa de banco
-docker compose up -d db     # e2e: precisa do PostgreSQL no ar
-npm run test:e2e
+docker compose up -d db minio   # e2e: precisa do PostgreSQL e do MinIO no ar
+npm run test:e2e                # usa o banco petzin_test, nunca o de desenvolvimento
 ```
 
 Os testes ficam dentro de cada módulo, em `test/unit` e `test/e2e`. Os e2e sobem a aplicação inteira
-contra um PostgreSQL real e rodam em série; cada suíte limpa as tabelas que usa. Destaques:
+contra um PostgreSQL real e rodam em série; cada suíte limpa as tabelas que usa. Por isso rodam num
+banco separado: `DATABASE_URL_TEST` ou, sem ela, o banco do `DATABASE_URL` com `_test` no nome
+(`petzin_test`), criado e migrado sozinho antes da primeira suíte. Destaques:
 
 - todos os códigos de erro das rotas (400, 401, 404, 409, 422);
 - reservas simultâneas disputando os últimos canis: exatamente a capacidade é aceita, o resto recebe `HOTEL_FULL`;
@@ -192,9 +197,9 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/owners?search=&sort=name\|petsCount\|createdAt` | Lista tutores (busca por nome ou telefone, com ou sem máscara) |
+| `GET` | `/owners?search=&hasPets=&createdWithin=&sort=name\|petsCount\|createdAt` | Lista tutores (busca por nome ou telefone, com ou sem máscara; `hasPets=true\|false`; `createdWithin=7\|30\|90` dias) |
 | `GET` | `/owners/summary` | Indicadores: tutores, pets, tutores sem pet e novos em 30 dias |
-| `POST` | `/owners` | Cadastra tutor (`name`, `phone`; o telefone é guardado só com os dígitos) |
+| `POST` | `/owners` | Cadastra tutor (`name`, `phone`; o telefone é guardado só com os dígitos) e, opcionalmente, os pets dele no mesmo envio (`pets: [{ name, speciesId, breed? }]`, até 10) |
 | `GET` | `/owners/:id` | Tutor com seus pets |
 | `PATCH` | `/owners/:id` | Atualiza tutor — ex.: o novo telefone do Carlos |
 | `DELETE` | `/owners/:id` | Remove tutor sem pets (`204`; `409 OWNER_HAS_PETS`) |
@@ -203,9 +208,11 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/pets?search=&species=&ownerId=&sort=name\|owner\|createdAt` | Lista pets (`search` busca pelo nome do pet ou do tutor) |
+| `GET` | `/species` | Espécies cadastradas, em ordem alfabética, com quantos pets cada uma tem |
+| `POST` | `/species` | Cadastra espécie com `{ "name": "Coelho" }` (`409 SPECIES_ALREADY_EXISTS`, sem diferenciar maiúsculas); só Cachorro divide canil |
+| `GET` | `/pets?search=&speciesId=&ownerId=&sort=name\|owner\|createdAt` | Lista pets (`search` busca pelo nome do pet ou do tutor) |
 | `GET` | `/pets/summary` | Total de pets e quantos de cada espécie |
-| `POST` | `/pets` | Cadastra pet (`ownerId`, `name`, `species`, `breed?`) |
+| `POST` | `/pets` | Cadastra pet (`ownerId`, `name`, `speciesId`, `breed?`) |
 | `GET` | `/pets/:id` | Pet com tutor (nome e telefone) |
 | `PATCH` | `/pets/:id` | Atualiza pet |
 | `DELETE` | `/pets/:id` | Remove pet sem histórico médico (`204`; `409 PET_HAS_HEALTH_RECORDS`); com o módulo de reservas, também sem hospedagens (`409 PET_HAS_RESERVATIONS`) |
@@ -230,14 +237,14 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/dashboard?period=7\|30\|90` | Receita e reservas das estadias que começaram no período (com o período anterior para comparar), pets que entram e saem hoje, receita por dia, reservas por mês (últimos 6), ocupação de hoje e estadias por espécie; canceladas ficam de fora |
+| `GET` | `/dashboard?period=7\|30\|90\|all` | Receita e reservas das estadias que começaram no período (com o período anterior para comparar, e as datas de cada um em `comparison`; `all` é todo o histórico, sem comparação), pets que entram e saem hoje, receita por dia, reservas por mês (últimos 6), ocupação de hoje e estadias por espécie; canceladas ficam de fora |
 
 ### Reservas
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/reservations?search=&status=&from=&to=&ownerId=&petId=&sort=code\|checkIn\|total` | Lista reservas (`search` por tutor, pet ou número; `status` CONFIRMED, IN_PROGRESS, COMPLETED ou CANCELLED, calculado no fuso do hotel; `from`/`to` pegam estadias que tocam o período) |
-| `GET` | `/reservations/summary?from=` | Indicadores: reservas e receita do período, pets hospedados hoje, entradas e saídas do dia |
+| `GET` | `/reservations?search=&owner=&pet=&checkIn=&checkOut=&checkInFrom=&checkInTo=&status=&from=&to=&ownerId=&petId=&sort=code\|checkIn\|checkOut\|total` | Lista reservas (`search` por tutor, pet ou número; `owner`/`pet` pelo nome; `checkIn`/`checkOut` numa data exata; `checkInFrom`/`checkInTo` entrada num intervalo; `status` CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED ou ACTIVE (todas menos as canceladas), calculado no fuso do hotel; `from`/`to` pegam estadias que tocam o período) |
+| `GET` | `/reservations/summary?from=` | Indicadores: reservas e receita do período, pets hospedados hoje, entradas e saídas do dia, e `today` (hoje no fuso do hotel) |
 | `GET` | `/reservations/:id` | Detalhe da reserva |
 | `POST` | `/reservations` | Cria reserva |
 | `PATCH` | `/reservations/:id/cancel` | Cancela (só antes da entrada) |
@@ -262,8 +269,8 @@ curl -X POST http://localhost:3333/api/v1/reservations \
   "kennel": { "id": "…", "number": 1 },
   "owner": { "id": "…", "name": "Carlos Almeida", "phone": "11999999999" },
   "pets": [
-    { "id": "…", "name": "Bolinha", "species": "DOG", "breed": "Poodle" },
-    { "id": "…", "name": "Rex", "species": "DOG", "breed": "Labrador" }
+    { "id": "…", "name": "Bolinha", "species": { "id": "…", "name": "Cachorro", "canShareKennel": true }, "breed": "Poodle" },
+    { "id": "…", "name": "Rex", "species": { "id": "…", "name": "Cachorro", "canShareKennel": true }, "breed": "Labrador" }
   ]
 }
 ```

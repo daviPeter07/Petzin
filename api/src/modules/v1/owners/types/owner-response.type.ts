@@ -1,4 +1,4 @@
-import type { PetSpecies } from '@prisma/client';
+import type { SpeciesSummary } from '../../species/types/species-response.type';
 
 export type OwnerResponse = {
   id: string;
@@ -12,7 +12,7 @@ export type OwnerDetailsResponse = OwnerResponse & {
   pets: {
     id: string;
     name: string;
-    species: PetSpecies;
+    species: SpeciesSummary;
     breed: string | null;
   }[];
 };

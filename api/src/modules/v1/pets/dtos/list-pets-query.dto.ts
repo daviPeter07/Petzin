@@ -1,6 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { PetSpecies } from '@prisma/client';
-import { IsEnum, IsIn, IsOptional, IsUUID } from 'class-validator';
+import { IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
 import { PET_SORT_KEYS, type PetSortKey } from '../pets.constants';
 
@@ -14,10 +13,10 @@ export class ListPetsQueryDto extends PaginationQueryDto {
   @IsIn(PET_SORT_KEYS)
   sort?: PetSortKey;
 
-  @ApiPropertyOptional({ enum: PetSpecies })
+  @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsEnum(PetSpecies)
-  species?: PetSpecies;
+  @IsUUID('4')
+  speciesId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

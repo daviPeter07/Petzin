@@ -49,19 +49,54 @@ export function stageWhere(
 export function reservationWhere(
   query: Pick<
     ListReservationsQueryDto,
-    'search' | 'status' | 'ownerId' | 'petId' | 'from' | 'to'
+    | 'search'
+    | 'status'
+    | 'ownerId'
+    | 'petId'
+    | 'from'
+    | 'to'
+    | 'owner'
+    | 'pet'
+    | 'checkIn'
+    | 'checkOut'
+    | 'checkInFrom'
+    | 'checkInTo'
   >,
   today: string,
 ): Prisma.ReservationWhereInput {
   const code = query.search?.replace('#', '');
   const and: Prisma.ReservationWhereInput[] = [];
 
-  if (query.status) and.push(stageWhere(query.status, today));
+  if (query.status === 'ACTIVE') {
+    and.push({ status: ReservationStatus.CONFIRMED });
+  } else if (query.status) {
+    and.push(stageWhere(query.status, today));
+  }
   if (query.ownerId) and.push({ ownerId: query.ownerId });
   if (query.petId) and.push({ pets: { some: { petId: query.petId } } });
   // Stays that touch the period: the ones still running when it starts count too.
   if (query.from) and.push({ checkOut: { gt: toDbDate(query.from) } });
   if (query.to) and.push({ checkIn: { lt: toDbDate(query.to) } });
+  if (query.owner) {
+    and.push({
+      owner: { name: { contains: query.owner, mode: 'insensitive' } },
+    });
+  }
+  if (query.pet) {
+    and.push({
+      pets: {
+        some: { pet: { name: { contains: query.pet, mode: 'insensitive' } } },
+      },
+    });
+  }
+  if (query.checkIn) and.push({ checkIn: toDbDate(query.checkIn) });
+  if (query.checkInFrom) {
+    and.push({ checkIn: { gte: toDbDate(query.checkInFrom) } });
+  }
+  if (query.checkInTo) {
+    and.push({ checkIn: { lte: toDbDate(query.checkInTo) } });
+  }
+  if (query.checkOut) and.push({ checkOut: toDbDate(query.checkOut) });
   if (query.search) {
     and.push({
       OR: [
@@ -89,6 +124,8 @@ export function reservationOrderBy(
       return [{ code: order }];
     case 'checkIn':
       return [{ checkIn: order }, { code: order }];
+    case 'checkOut':
+      return [{ checkOut: order }, { code: order }];
     case 'total':
       return [{ totalAmount: order }, { code: 'desc' }];
     default:

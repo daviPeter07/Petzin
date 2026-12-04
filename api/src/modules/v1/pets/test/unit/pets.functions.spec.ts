@@ -7,9 +7,9 @@ import {
 describe('petWhere', () => {
   it('combina busca por pet ou tutor com os filtros', () => {
     expect(
-      petWhere({ search: 'rex', species: 'DOG', ownerId: 'owner-1' }),
+      petWhere({ search: 'rex', speciesId: 'dog', ownerId: 'owner-1' }),
     ).toEqual({
-      species: 'DOG',
+      speciesId: 'dog',
       ownerId: 'owner-1',
       OR: [
         { name: { contains: 'rex', mode: 'insensitive' } },
@@ -20,13 +20,25 @@ describe('petWhere', () => {
 });
 
 describe('toPetsSummary', () => {
-  it('espécie sem pets aparece com zero', () => {
+  it('lista as espécies da mais comum para a menos comum', () => {
     expect(
-      toPetsSummary([
-        { species: 'DOG', _count: { _all: 3 } },
-        { species: 'CAT', _count: { _all: 1 } },
-      ]),
-    ).toEqual({ total: 4, bySpecies: { DOG: 3, CAT: 1, OTHER: 0 } });
+      toPetsSummary(
+        [
+          { speciesId: 'cat', _count: { _all: 1 } },
+          { speciesId: 'dog', _count: { _all: 3 } },
+        ],
+        [
+          { id: 'dog', name: 'Cachorro' },
+          { id: 'cat', name: 'Gato' },
+        ],
+      ),
+    ).toEqual({
+      total: 4,
+      bySpecies: [
+        { species: { id: 'dog', name: 'Cachorro' }, pets: 3 },
+        { species: { id: 'cat', name: 'Gato' }, pets: 1 },
+      ],
+    });
   });
 });
 
@@ -34,7 +46,7 @@ describe('toPetResponse', () => {
   const pet = {
     id: 'pet-1',
     name: 'Rex',
-    species: 'DOG' as const,
+    species: { id: 'dog', name: 'Cachorro', canShareKennel: true },
     breed: null,
     owner: { id: 'owner-1', name: 'Carlos', phone: '11999999999' },
     createdAt: new Date('2026-12-04T13:00:00Z'),

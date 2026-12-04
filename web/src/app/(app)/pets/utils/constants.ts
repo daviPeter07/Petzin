@@ -1,19 +1,15 @@
 import type { DeleteTexts } from '@/components/table/delete-confirm-dialog';
 
 export const PETS_PATH = '/pets';
-export const PETS_FILTER_KEYS = ['search', 'species'] as const;
+export const PETS_FILTER_KEYS = ['search', 'speciesId'] as const;
 export const CREATE_PET_ACTION = 'create';
 
-export const PET_LIMITS = {
-  nameLength: 80,
-  breedLength: 80,
-  descriptionLength: 500,
-} as const;
+export const PET_LIMITS = { descriptionLength: 500 } as const;
 
 export const PET_MODAL_TEXT = {
   create: {
     title: 'Novo pet',
-    description: 'Todo pet pertence a um tutor já cadastrado.',
+    description: 'Escolha o tutor ou cadastre um novo pelo +.',
   },
   edit: {
     title: 'Editar pet',
@@ -42,7 +38,12 @@ export const DELETE_HEALTH_RECORD_TEXTS: DeleteTexts = {
   pendingLabel: 'Removendo…',
 };
 
-export const PET_FORM_FIELDS = ['name', 'species', 'breed', 'ownerId'] as const;
+export const PET_FORM_FIELDS = [
+  'name',
+  'speciesId',
+  'breed',
+  'ownerId',
+] as const;
 export const HEALTH_RECORD_FORM_FIELDS = [
   'type',
   'recordedOn',

@@ -8,13 +8,10 @@ export type PrimaryActionProps = {
   label: string;
 };
 
-/** The screen's main action in the header, on tablets and up. */
+/** The screen's main action, above its table on tablets and up. */
 export function PrimaryActionButton({ href, label }: PrimaryActionProps) {
   return (
-    <Link
-      href={href}
-      className={cn(buttonVariants({ size: 'lg' }), 'hidden md:inline-flex')}
-    >
+    <Link href={href} className={cn(buttonVariants(), 'hidden md:inline-flex')}>
       <PlusIcon />
       {label}
     </Link>

@@ -17,3 +17,6 @@ export const OWNER_SELECT = {
 
 /** "New" in the summary: registered in the last N days. */
 export const NEW_OWNER_DAYS = 30;
+
+/** Choices of the "Cadastro" filter, in days. */
+export const OWNER_RECENT_DAYS = ['7', '30', '90'] as const;

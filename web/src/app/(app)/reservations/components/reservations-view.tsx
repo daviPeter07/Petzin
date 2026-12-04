@@ -10,10 +10,7 @@ import {
   ServerTable,
   type ServerColumn,
 } from '@/components/table/server-table';
-import {
-  RESERVATION_STATUS,
-  RESERVATION_STATUS_OPTIONS,
-} from '@/constants/reservation';
+import { RESERVATION_STATUS } from '@/constants/reservation';
 import { usePeriod } from '@/hooks/use-period';
 import { useCancelReservation } from '@/hooks/use-reservations';
 import { useTableState } from '@/hooks/use-table-state';
@@ -24,15 +21,18 @@ import {
   CANCEL_RESERVATION_TEXTS,
   CREATE_RESERVATION_ACTION,
   RESERVATIONS_FILTER_KEYS,
+  RESERVATION_STATUS_FILTER_OPTIONS,
   RESERVATIONS_PATH,
 } from '../utils/constants';
 import {
+  kennelHref,
   petNames,
   reservationHref,
   reservationSummaryCards,
   useReservationsPage,
   useReservationsSummary,
 } from '../utils/functions';
+import { CheckInRangeChip } from './check-in-range-chip';
 import { ReservationFormModal } from './reservation-form-modal';
 
 const COLUMNS: ServerColumn<Reservation>[] = [
@@ -40,6 +40,7 @@ const COLUMNS: ServerColumn<Reservation>[] = [
     key: 'code',
     header: 'Reserva',
     sortKey: 'code',
+    filter: { key: 'search', type: 'text', placeholder: 'Nº' },
     cell: (reservation) => (
       <Link
         href={reservationHref(reservation.id)}
@@ -51,29 +52,56 @@ const COLUMNS: ServerColumn<Reservation>[] = [
   },
   {
     key: 'pets',
-    header: 'Pets e tutor',
-    filter: { key: 'search', type: 'text', placeholder: 'Pet, tutor ou nº' },
+    header: 'Pets',
+    filter: { key: 'pet', type: 'text', placeholder: 'Pet' },
     cell: (reservation) => (
-      <div className="flex flex-col">
-        <span className="font-medium">{petNames(reservation)}</span>
-        <span className="text-muted-foreground text-xs">
-          {reservation.owner.name}
-        </span>
-      </div>
+      <span className="font-medium">{petNames(reservation)}</span>
+    ),
+  },
+  {
+    key: 'owner',
+    header: 'Tutor',
+    filter: { key: 'owner', type: 'text', placeholder: 'Tutor' },
+    cell: (reservation) => (
+      <Link
+        href={`/owners/${reservation.owner.id}`}
+        className="hover:underline"
+      >
+        {reservation.owner.name}
+      </Link>
     ),
   },
   {
     key: 'kennel',
     header: 'Canil',
-    cell: (reservation) => reservation.kennel.number,
+    cell: (reservation) => (
+      <Link
+        href={kennelHref(reservation.kennel.number)}
+        className="text-primary font-medium hover:underline"
+        aria-label={`Ver canil ${reservation.kennel.number}`}
+      >
+        #{reservation.kennel.number}
+      </Link>
+    ),
   },
   {
     key: 'checkIn',
-    header: 'Período',
+    header: 'Entrada',
     sortKey: 'checkIn',
+    filter: { key: 'checkIn', type: 'date' },
     cell: (reservation) => (
       <span className="whitespace-nowrap">
-        {formatDateBR(reservation.checkIn)} a{' '}
+        {formatDateBR(reservation.checkIn)}
+      </span>
+    ),
+  },
+  {
+    key: 'checkOut',
+    header: 'Saída',
+    sortKey: 'checkOut',
+    filter: { key: 'checkOut', type: 'date' },
+    cell: (reservation) => (
+      <span className="whitespace-nowrap">
         {formatDateBR(reservation.checkOut)}
       </span>
     ),
@@ -83,13 +111,12 @@ const COLUMNS: ServerColumn<Reservation>[] = [
     header: 'Total',
     sortKey: 'total',
     cell: (reservation) => (
-      <span className="whitespace-nowrap">
-        {formatCurrencyBR(reservation.total)}
-        <span className="text-muted-foreground ml-1 text-xs">
-          ({reservation.nights}{' '}
-          {reservation.nights === 1 ? 'diária' : 'diárias'})
+      <div className="flex flex-col whitespace-nowrap">
+        <span>{formatCurrencyBR(reservation.total)}</span>
+        <span className="text-muted-foreground text-xs">
+          {reservation.nights} {reservation.nights === 1 ? 'diária' : 'diárias'}
         </span>
-      </span>
+      </div>
     ),
   },
   {
@@ -98,7 +125,7 @@ const COLUMNS: ServerColumn<Reservation>[] = [
     filter: {
       key: 'status',
       type: 'select',
-      options: RESERVATION_STATUS_OPTIONS,
+      options: RESERVATION_STATUS_FILTER_OPTIONS,
     },
     cell: (reservation) => (
       <StatusChip {...RESERVATION_STATUS[reservation.status]} />
@@ -122,18 +149,18 @@ export function ReservationsView() {
       <PageHeader
         title="Reservas"
         description="Hospedagens dos últimos dias e as que estão por vir."
-        primaryAction={{
-          href: `${RESERVATIONS_PATH}?action=${CREATE_RESERVATION_ACTION}`,
-          label: 'Nova reserva',
-        }}
       />
 
       <SummaryCards
-        cards={reservationSummaryCards(summary.data)}
+        cards={reservationSummaryCards(summary.data, state.filters)}
         isLoading={summary.isPending}
       />
 
       <ServerTable
+        primaryAction={{
+          href: `${RESERVATIONS_PATH}?action=${CREATE_RESERVATION_ACTION}`,
+          label: 'Nova reserva',
+        }}
         title="Reservas"
         columns={COLUMNS}
         rows={reservationsPage.data?.data ?? []}
@@ -142,7 +169,19 @@ export function ReservationsView() {
         isLoading={reservationsPage.isPending}
         isFetching={reservationsPage.isFetching}
         state={state}
-        toolbar={<PeriodFilter className="sm:min-w-48" />}
+        toolbar={
+          <>
+            <CheckInRangeChip
+              from={state.filters.checkInFrom}
+              to={state.filters.checkInTo}
+              onClear={() => {
+                state.setFilter('checkInFrom', '');
+                state.setFilter('checkInTo', '');
+              }}
+            />
+            <PeriodFilter className="sm:min-w-48" />
+          </>
+        }
         itemName={(reservation) =>
           `Reserva #${reservation.code} · ${petNames(reservation)}`
         }

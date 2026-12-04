@@ -1,17 +1,10 @@
-import { CatIcon, DogIcon, RabbitIcon, type LucideIcon } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { SpeciesIcon } from '@/components/species-icon';
 import { cn } from '@/lib/utils';
-import type { PetSpecies } from '@/schemas/pet';
-
-const SPECIES_ICONS: Record<PetSpecies, LucideIcon> = {
-  DOG: DogIcon,
-  CAT: CatIcon,
-  OTHER: RabbitIcon,
-};
 
 type PetAvatarProps = {
   name: string;
-  species: PetSpecies;
+  species: { name: string };
   photoUrl: string | null;
   className?: string;
 };
@@ -23,8 +16,6 @@ export function PetAvatar({
   photoUrl,
   className,
 }: PetAvatarProps) {
-  const Icon = SPECIES_ICONS[species];
-
   return (
     <Avatar className={cn('size-9 after:rounded-[inherit]', className)}>
       {photoUrl && (
@@ -34,8 +25,8 @@ export function PetAvatar({
           className="rounded-[inherit]"
         />
       )}
-      <AvatarFallback className="bg-primary/10 text-primary rounded-[inherit]">
-        <Icon aria-hidden className="size-[45%]" />
+      <AvatarFallback className="bg-tertiary/15 text-tertiary rounded-[inherit]">
+        <SpeciesIcon name={species.name} aria-hidden className="size-[45%]" />
       </AvatarFallback>
     </Avatar>
   );

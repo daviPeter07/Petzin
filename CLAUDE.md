@@ -26,13 +26,14 @@ cp .env.example .env
 npm run start:dev
 npm run prisma:migrate -- --name <nome>
 npm run prisma:generate
+npm run prisma:seed            # dados de exemplo; -- --reset apaga e recria
 npm test
 npm run test:e2e
 npm run lint
 npm run typecheck
 ```
 
-- `npm test` roda os testes de unidade; `npm run test:e2e` precisa do PostgreSQL no ar (`docker compose up -d db`).
+- `npm test` roda os testes de unidade; `npm run test:e2e` precisa do PostgreSQL e do MinIO no ar (`docker compose up -d db minio`).
 - API em `http://localhost:3333/api/v1`, Swagger em `http://localhost:3333/api/docs`.
 
 Dentro de `web/`:
@@ -64,7 +65,7 @@ api/src/
 - Uma nova versão da API vai em `modules/v2/`.
 - Guard JWT global: toda rota é privada, exceto as marcadas com `@Public()`.
 - `AppValidationPipe` e `HttpExceptionFilter` são globais; toda resposta de erro tem `{ statusCode, code, message, details?, errors?, path, timestamp }`.
-- Testes ficam no módulo: `test/unit/*.spec.ts` e `test/e2e/*.e2e-spec.ts`. Os e2e usam `common/test/helpers/create-test-app.ts`, rodam em série contra o mesmo banco e cada suíte limpa as tabelas que usa.
+- Testes ficam no módulo: `test/unit/*.spec.ts` e `test/e2e/*.e2e-spec.ts`. Os e2e usam `common/test/helpers/create-test-app.ts`, rodam em série e cada suíte limpa as tabelas que usa, num banco só deles (`petzin_test`, ou `DATABASE_URL_TEST`), criado e migrado por `common/test/e2e/global-setup.ts`; o banco de desenvolvimento nunca é tocado.
 
 ## Arquitetura do front
 
@@ -76,15 +77,18 @@ api/src/
 - Paginação: a API devolve `{ data, meta: { currentPage, lastPage, perPage, total } }` e recebe `page`, `perPage`, `search`, `sort`, `order`; o estado da listagem fica na URL com nuqs.
 - Telas não chamam `fetch` direto.
 - Toda tela tem skeleton antes de carregar, e ele mora no `loading.tsx` da rota (o Next já o usa como fronteira de Suspense, então a `page.tsx` não leva `<Suspense>`). `app/(app)/loading.tsx` é o padrão do grupo logado e vale para qualquer rota nova; tela com formato próprio ganha um `loading.tsx` na própria pasta (o painel fica em `app/(app)/(dashboard)/`, que não muda a URL). O mesmo skeleton serve enquanto a query está pendente. Login e cadastro ficam sem skeleton: não buscam dados, e o `?next=` é lido no envio do formulário, não no render. Blocos prontos em `components/skeleton/page-skeletons.tsx`.
-- Ação principal da tela ("Nova reserva"): prop `primaryAction` do `PageHeader` (`components/layout/page-header.tsx`), botão no cabeçalho no desktop e `+` flutuante no celular; abre o modal pela URL (`?action=create`).
-- Listagens: `components/table/server-table.tsx` (`<ServerTable />`): colunas com ordenação e filtro no cabeçalho, linhas zebradas, ações ver/editar/excluir (`table-actions.tsx`), cards e folha de filtros no celular, paginação no fim. Estado na URL com `hooks/use-table-state.ts`. KPIs acima da tabela com `components/summary-cards.tsx`.
+- Ação principal da tela ("Novo tutor"): prop `primaryAction` do `ServerTable`, botão à esquerda logo acima da tabela no desktop e `+` flutuante no celular; abre o modal pela URL (`?action=create`). Atalho de todos os cadastros: `components/layout/quick-create.tsx` com a lista em `constants/quick-create.ts` (`QuickCreateButton` no cabeçalho do app; `QuickCreateFab` no Painel, que não tem ação própria).
+- Listagens: `components/table/server-table.tsx` (`<ServerTable />`): colunas com ordenação e filtro no cabeçalho, linhas zebradas, ações ver/editar/excluir (`table-actions.tsx`), cards e folha de filtros no celular, paginação no fim. Estado na URL com `hooks/use-table-state.ts`. KPIs acima da tabela com `components/summary-cards.tsx`; KPI com `href` vira filtro (`components/kpi-filter-card.tsx`: cresce e muda de cor no hover, contorno quando o filtro está aplicado, clicar de novo limpa). Painel, Reservas, Tutores, Pets e Canis usam.
 - Ver leva para `[id]/page.tsx` (com `loading.tsx` usando `DetailsSkeleton`), montada com `components/details/details-page.tsx` (`DetailsBackLink`, `DetailsHeader` com o título "Detalhes de …", `DetailsSection`/`DetailsField`, `DetailsCard`, `DetailsNotFound`) e `status-chip.tsx`. Excluir sempre passa por `components/table/delete-confirm-dialog.tsx`, que mostra o erro da API no próprio diálogo.
-- Criar e editar: `components/create-edit-modal/create-edit-modal.tsx` é a moldura (título, campos, erro da API, Cancelar/Criar); cada tela monta o seu `<entidade>-form-modal.tsx` com RHF + Zod dentro dela. Campos prontos em `components/form/` (`TextField`, `SelectField`, `PhoneField`, `TextareaField`).
+- Criar e editar: `components/create-edit-modal/create-edit-modal.tsx` é a moldura (título, campos, erro da API, Cancelar/Criar); cada tela monta o seu `<entidade>-form-modal.tsx` com RHF + Zod dentro dela. Campos prontos em `components/form/` (`TextField`, `SelectField`, `PhoneField`, `TextareaField`, `MoneyField`); campo obrigatório leva `required` (asterisco vermelho, `RequiredMark`). Select com busca e atalho de cadastro: `components/input-search-complete/` (`InputSearchComplete`, o + ao lado do label abre o modal de criação e já preenche o campo). Formulário em etapas: prop `steps` do `CreateEditModal` + `components/stepper/stepper.tsx`. Usados por mais de uma rota ficam em `app/(app)/components/`: `OwnerFormModal` (tutor novo em 2 etapas: tutor e depois os pets dele, até 10), `OwnerSelectField`, `SpeciesSelectField`, `SpeciesFormModal`.
 - Tutores, pets, histórico médico e reservas: `services/owners.ts`, `services/pets.ts`, `services/health-records.ts`, `services/reservations.ts`; query keys e mutations em `hooks/use-owners.ts`, `hooks/use-pets.ts` e `hooks/use-reservations.ts`; `components/stays-card.tsx` lista as hospedagens de um tutor ou pet; as queries de cada tela ficam no `utils/functions.ts` da rota (`useOwnersPage`, `usePet`…), com `toListParams` (`utils/table.ts`) levando o estado da URL para a API.
 - Listagem na API: `PaginationQueryDto` (`common/dto/pagination-query.dto.ts`) + `pageArgs`/`toPaginated` (`utils/functions/paginate.function.ts`); `sort` é declarado no DTO de cada módulo. Datas de calendário com `@IsCalendarDate()` e `utils/functions/calendar-date.function.ts`. Exclusão responde `204`.
 - Navegação em `constants/navigation.ts` (telas, grupos, atalhos Alt+N). No desktop, sidebar (`components/layout/app-sidebar.tsx`); no celular não há sidebar, e sim o dock inferior (`components/layout/mobile-tab-bar/`), com o Painel no meio e o menu Mais com todas as telas. Tela nova entra só na lista.
+- Cadastro concluído dá um toast de sucesso (sonner, canto inferior direito), disparado no `onSuccess` da mutation em `hooks/use-<módulo>.ts`; erros continuam no próprio formulário ou diálogo.
+- Telefone de tutor aparece com `components/whatsapp/whatsapp-phone.tsx` (logo do WhatsApp e link `wa.me`).
 - Funções globais do front: `lib/format.ts` (`formatDateBR`, `formatDateTimeBR`, `formatCurrencyBR`), `lib/app-timezone.ts` (`todayInAppTimeZone`), `utils/form-fields.ts` (máscaras de telefone e dinheiro; `parseCurrencyInput` devolve string decimal), `utils/phone.ts`, `utils/search-text.ts`, `utils/validation.ts` + `constants/validation-messages.ts` (mensagens dos schemas Zod), `hooks/use-url-action.ts` (`?action=` abre modal).
 - Filtros de listagem são globais e ficam na URL: `components/filters/period-filter.tsx` (`<PeriodFilter />`, `?period=`) com `constants/period.ts`, `hooks/use-period.ts` e `utils/period.ts`. Toda tabela ou tela que filtra por período usa esse componente, sem recriar o seletor.
+- Tema claro/escuro com `next-themes` (classe `.dark`, padrão do sistema), botão em `components/layout/theme-toggle.tsx`. Paleta: verde (`primary`) para ações e ativo, âmbar (`tertiary`) como cor de apoio (KPIs alternados, gráficos, chips de hospedado/ocupado), lima (`highlight`) só em destaque pontual; neutros do escuro sem tom verde.
 - Código só de servidor fica em `server/` com `import 'server-only'`.
 - Cache Components está ligado: componentes que leem a URL (nuqs, `useSearchParams`) precisam de `<Suspense>`, e nada de `Math.random()`/`Date.now()` no render.
 - Next 16 tem mudanças incompatíveis com versões anteriores; a documentação da versão instalada está em `web/node_modules/next/dist/docs/`.
@@ -108,6 +112,7 @@ api/src/
 - 15 canis fixos e a diária inicial (R$ 70,00), criados pela migration `reservations`. Canil pode ser desativado (tela Canis), exceto com reserva em andamento ou futura; a desativação pega a mesma trava da agenda que a criação de reserva.
 - Painel: `GET /dashboard?period=` calcula tudo no fuso do hotel a partir das estadias que começaram no período (canceladas fora); no front, `DashboardContent` só mostra e `DashboardView` busca. Mutations de reservas, canis e diária invalidam `dashboardQueryKey`.
 - Nova diária é uma linha nova em `daily_rates` (tela Configurações); a atual é a mais recente e reservas já feitas mantêm a que copiaram.
+- Espécies ficam na tabela `species` (Cachorro, Gato e Outro vêm da migration; a recepção cadastra outras). Só espécie com `can_share_kennel` (Cachorro) divide canil.
 - Uma reserva ocupa 1 canil com 1 ou 2 pets; 2 só se forem cachorros do mesmo tutor.
 - Diária por canil e por noite, intervalo `[entrada, saída)`; a diária vigente é copiada para a reserva.
 - Hotel lotado e pet em reservas sobrepostas são recusados na aplicação (transação + `pg_advisory_xact_lock` + `lock_timeout`) e no banco (`EXCLUDE`).

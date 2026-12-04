@@ -4,6 +4,28 @@ import type { SortOrder } from '@/utils/constants/app.constants';
 import type { OwnerSortKey } from './owners.constants';
 import type { OwnerResponse } from './types/owner-response.type';
 
+type OwnerFilters = {
+  hasPets?: 'true' | 'false';
+  createdWithin?: string;
+  now?: Date;
+};
+
+/** The table's filters: search, with or without pets, registered in the last N days. */
+export function ownerWhere(
+  search: string | undefined,
+  { hasPets, createdWithin, now = new Date() }: OwnerFilters = {},
+): Prisma.OwnerWhereInput {
+  return {
+    ...ownerSearchWhere(search),
+    ...(hasPets && { pets: hasPets === 'true' ? { some: {} } : { none: {} } }),
+    ...(createdWithin && {
+      createdAt: {
+        gte: new Date(now.getTime() - Number(createdWithin) * 86_400_000),
+      },
+    }),
+  };
+}
+
 /** Name, or phone when the search has digits: "(92) 9912" finds 92991234567. */
 export function ownerSearchWhere(search?: string): Prisma.OwnerWhereInput {
   if (!search) return {};

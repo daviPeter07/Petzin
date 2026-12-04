@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { OwnerPayload } from '@/schemas/owner';
 import { ownersService } from '@/services/owners';
@@ -24,7 +25,16 @@ export function useCreateOwner() {
   const invalidate = useInvalidateOwners();
   return useMutation({
     mutationFn: (payload: OwnerPayload) => ownersService.create(payload),
-    onSuccess: () => invalidate(),
+    onSuccess: (owner, payload) => {
+      toast.success(
+        !payload.pets?.length
+          ? `Tutor ${owner.name} cadastrado.`
+          : payload.pets.length === 1
+            ? `${owner.name} e ${payload.pets[0].name} cadastrados.`
+            : `${owner.name} cadastrado com ${payload.pets.length} pets.`,
+      );
+      return invalidate();
+    },
   });
 }
 

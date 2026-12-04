@@ -4,10 +4,15 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { Period } from '@/constants/period';
 import { dashboardQueryKey } from '@/hooks/use-dashboard';
 import { dashboardService } from '@/services/dashboard';
+import { formatDateBR } from '@/lib/format';
+import type { DashboardData, DateWindow } from '@/schemas/dashboard';
 
 /** Change against the previous period, in percent; `null` when there is nothing to compare. */
-export function variationOf(current: number, previous: number): number | null {
-  if (previous <= 0) return null;
+export function variationOf(
+  current: number,
+  previous: number | null,
+): number | null {
+  if (previous === null || previous <= 0) return null;
   return ((current - previous) / previous) * 100;
 }
 
@@ -36,4 +41,35 @@ export function useDashboard(period: Period) {
     queryFn: ({ signal }) => dashboardService.overview(period, signal),
     placeholderData: keepPreviousData,
   });
+}
+
+const range = ({ from, to }: DateWindow) =>
+  `${formatDateBR(from)} a ${formatDateBR(to)}`;
+
+/** What "vs. período anterior" means, in dates, for the KPI tooltip. */
+export function comparisonDetails(
+  comparison: DashboardData['comparison'],
+  hasStays = true,
+) {
+  if (!comparison.current.from) return null;
+  if (!comparison.previous) {
+    return {
+      hint: 'Todo o período',
+      title: 'Todo o período',
+      lines: [
+        hasStays
+          ? `Desde ${formatDateBR(comparison.current.from)}, a primeira estadia, até hoje.`
+          : 'Ainda não há estadias registradas.',
+        'Sem período anterior para comparar.',
+      ],
+    };
+  }
+  return {
+    hint: 'Sem estadias no período anterior',
+    title: 'Comparação',
+    lines: [
+      `Período: ${range(comparison.current)}`,
+      `Anterior: ${range(comparison.previous)}`,
+    ],
+  };
 }

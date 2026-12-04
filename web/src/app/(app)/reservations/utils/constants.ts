@@ -1,8 +1,23 @@
 import { CalendarXIcon } from 'lucide-react';
+import { RESERVATION_STATUS_OPTIONS } from '@/constants/reservation';
 import type { DeleteTexts } from '@/components/table/delete-confirm-dialog';
 
 export const RESERVATIONS_PATH = '/reservations';
-export const RESERVATIONS_FILTER_KEYS = ['search', 'status'] as const;
+export const RESERVATIONS_FILTER_KEYS = [
+  'search',
+  'pet',
+  'owner',
+  'checkIn',
+  'checkOut',
+  'checkInFrom',
+  'checkInTo',
+  'status',
+] as const;
+
+export const RESERVATION_STATUS_FILTER_OPTIONS = [
+  { value: 'ACTIVE', label: 'Não canceladas' },
+  ...RESERVATION_STATUS_OPTIONS,
+];
 export const RESERVATION_FORM_FIELDS = [
   'ownerId',
   'petIds',

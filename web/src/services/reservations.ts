@@ -18,7 +18,7 @@ class ReservationsService extends ApiService<Reservation, ReservationPayload> {
   }
 
   async summary(
-    from: string,
+    from: string | undefined,
     signal?: AbortSignal,
   ): Promise<ReservationsSummary> {
     return (

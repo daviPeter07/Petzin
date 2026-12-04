@@ -1,8 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { PetSpecies } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import {
-  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -28,9 +26,12 @@ export class CreatePetDto {
   })
   name: string;
 
-  @ApiProperty({ enum: PetSpecies, example: PetSpecies.DOG })
-  @IsEnum(PetSpecies, { message: 'Escolha cachorro, gato ou outro.' })
-  species: PetSpecies;
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Uma das espécies de `GET /species`.',
+  })
+  @IsUUID('4', { message: 'Escolha a espécie da lista.' })
+  speciesId: string;
 
   @ApiPropertyOptional({
     example: 'Labrador',

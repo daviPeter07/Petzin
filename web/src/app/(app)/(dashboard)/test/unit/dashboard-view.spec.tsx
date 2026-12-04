@@ -11,6 +11,15 @@ function renderDashboard(searchParams = '') {
 }
 
 describe('DashboardContent', () => {
+  it('no celular, o + flutuante abre os cadastros (a página não tem botão próprio)', () => {
+    renderDashboard();
+
+    expect(
+      screen.getByRole('button', { name: 'Novo cadastro' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Nova reserva' })).toBeNull();
+  });
+
   it('mostra estados vazios enquanto não há reservas', () => {
     renderDashboard();
 
@@ -25,16 +34,6 @@ describe('DashboardContent', () => {
 
     expect(screen.getByText('R$ 0,00')).toBeVisible();
     expect(screen.getAllByText('Sem período anterior')).toHaveLength(2);
-  });
-
-  it('leva para a tela de nova reserva pelo botão e pelo + flutuante', () => {
-    renderDashboard();
-
-    const links = screen.getAllByRole('link', { name: 'Nova reserva' });
-    expect(links).toHaveLength(2);
-    links.forEach((link) =>
-      expect(link).toHaveAttribute('href', '/reservations?action=create'),
-    );
   });
 
   it('usa o período da URL na descrição do gráfico', () => {

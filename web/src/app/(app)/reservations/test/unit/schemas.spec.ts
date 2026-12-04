@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { PetSpecies } from '@/schemas/pet';
 import { reservationFormSchema } from '@/app/(app)/reservations/utils/schemas';
 
-const species: Record<string, PetSpecies> = {
-  rex: 'DOG',
-  mel: 'DOG',
-  luna: 'CAT',
+const sharesKennel: Record<string, boolean> = {
+  rex: true,
+  mel: true,
+  luna: false,
 };
 const schema = reservationFormSchema({
   today: '2026-12-03',
-  speciesOf: (id) => species[id],
+  canShare: (id) => sharesKennel[id],
 });
 const valid = {
   ownerId: 'o1',

@@ -1,6 +1,7 @@
 'use client';
 
 import { dashboardQueryKey } from './use-dashboard';
+import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReservationPayload } from '@/schemas/reservation';
 import { reservationsService } from '@/services/reservations';
@@ -26,7 +27,12 @@ export function useCreateReservation() {
   return useMutation({
     mutationFn: (payload: ReservationPayload) =>
       reservationsService.create(payload),
-    onSuccess: () => invalidate(),
+    onSuccess: (reservation) => {
+      toast.success(
+        `Reserva #${reservation.code} confirmada no canil ${reservation.kennel.number}.`,
+      );
+      return invalidate();
+    },
   });
 }
 

@@ -50,19 +50,19 @@ describe('checkPetGroup', () => {
     id: 'rex',
     name: 'Rex',
     ownerId: 'carlos',
-    species: 'DOG' as const,
+    species: { canShareKennel: true },
   };
   const mel = {
     id: 'mel',
     name: 'Mel',
     ownerId: 'carlos',
-    species: 'DOG' as const,
+    species: { canShareKennel: true },
   };
   const luna = {
     id: 'luna',
     name: 'Luna',
     ownerId: 'carlos',
-    species: 'CAT' as const,
+    species: { canShareKennel: false },
   };
 
   it('um pet de qualquer espécie ou dois cachorros do tutor', () => {

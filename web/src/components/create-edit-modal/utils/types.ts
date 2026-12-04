@@ -17,5 +17,13 @@ export type CreateEditModalProps = {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   size?: ModalSize;
   columns?: 1 | 2;
+  /** Splits the form in steps: "Próximo" until the last one, "Voltar" after the first. */
+  steps?: ModalSteps;
   children: ReactNode;
+};
+
+export type ModalSteps = {
+  titles: readonly string[];
+  current: number;
+  onBack: () => void;
 };
