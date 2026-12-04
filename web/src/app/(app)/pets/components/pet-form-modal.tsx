@@ -7,15 +7,12 @@ import { CreateEditModal } from '@/components/create-edit-modal/create-edit-moda
 import { SelectField } from '@/components/form/select-field';
 import { TextField } from '@/components/form/text-field';
 import { SPECIES_OPTIONS } from '@/constants/pet';
+import { useOwnerOptions } from '@/hooks/use-owners';
 import { useCreatePet, useUpdatePet } from '@/hooks/use-pets';
 import type { Pet } from '@/schemas/pet';
 import { showFormError } from '@/utils/form-errors';
 import { PET_FORM_FIELDS, PET_MODAL_TEXT } from '../utils/constants';
-import {
-  toPetFormValues,
-  toPetPayload,
-  useOwnerOptions,
-} from '../utils/functions';
+import { toPetFormValues, toPetPayload } from '../utils/functions';
 import { petFormSchema } from '../utils/schemas';
 import type { PetFormValues } from '../utils/types';
 

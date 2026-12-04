@@ -13,6 +13,7 @@ import {
   DetailsSection,
 } from '@/components/details/details-page';
 import { StatusChip } from '@/components/details/status-chip';
+import { StaysCard } from '@/components/stays-card';
 import { DetailsSkeleton } from '@/components/skeleton/page-skeletons';
 import { DeleteConfirmDialog } from '@/components/table/delete-confirm-dialog';
 import { Button } from '@/components/ui/button';
@@ -54,7 +55,7 @@ export function PetDetailsView({ id }: { id: string }) {
 
       <DetailsHeader
         title={`Detalhes de ${pet.name}`}
-        description="Ficha e histórico médico do pet."
+        description="Ficha, histórico médico e hospedagens do pet."
         status={
           <StatusChip tone="success" label={SPECIES_LABELS[pet.species]} />
         }
@@ -98,21 +99,25 @@ export function PetDetailsView({ id }: { id: string }) {
         </DetailsSection>
       </div>
 
-      <DetailsCard
-        title="Histórico médico"
-        action={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setIsRecordOpen(true)}
-          >
-            <PlusIcon />
-            Registrar
-          </Button>
-        }
-      >
-        <HealthRecordTimeline petId={pet.id} />
-      </DetailsCard>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <DetailsCard
+          title="Histórico médico"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsRecordOpen(true)}
+            >
+              <PlusIcon />
+              Registrar
+            </Button>
+          }
+        >
+          <HealthRecordTimeline petId={pet.id} />
+        </DetailsCard>
+
+        <StaysCard title="Hospedagens" filter={{ petId: pet.id }} />
+      </div>
 
       <PetFormModal open={isEditOpen} onOpenChange={setIsEditOpen} pet={pet} />
       <HealthRecordModal

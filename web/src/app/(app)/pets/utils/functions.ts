@@ -3,7 +3,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { CatIcon, DogIcon, PawPrintIcon, RabbitIcon } from 'lucide-react';
 import type { SummaryCard } from '@/components/summary-cards';
-import { ownersQueryKey } from '@/hooks/use-owners';
 import { healthRecordsQueryKey, petsQueryKey } from '@/hooks/use-pets';
 import type { TableState } from '@/hooks/use-table-state';
 import type {
@@ -18,10 +17,8 @@ import {
   type PetsSummary,
 } from '@/schemas/pet';
 import { healthRecordsService } from '@/services/health-records';
-import { ownersService } from '@/services/owners';
 import { petsService } from '@/services/pets';
 import { toListParams } from '@/utils/table';
-import { OWNER_OPTIONS_LIMIT } from './constants';
 import type { HealthRecordFormValues, PetFormValues } from './types';
 
 export function usePetsPage(state: TableState) {
@@ -53,25 +50,6 @@ export function useHealthRecords(petId: string) {
     queryKey: healthRecordsQueryKey(petId),
     queryFn: ({ signal }) => healthRecordsService.list(petId, signal),
   });
-}
-
-export function useOwnerOptions() {
-  const params = {
-    perPage: OWNER_OPTIONS_LIMIT,
-    sort: 'name',
-    order: 'asc',
-  } as const;
-  const query = useQuery({
-    queryKey: [...ownersQueryKey, 'list', params],
-    queryFn: ({ signal }) => ownersService.list(params, signal),
-  });
-  return {
-    options: (query.data?.data ?? []).map((owner) => ({
-      value: owner.id,
-      label: owner.name,
-    })),
-    isPending: query.isPending,
-  };
 }
 
 export function petSummaryCards(summary?: PetsSummary): SummaryCard[] {
