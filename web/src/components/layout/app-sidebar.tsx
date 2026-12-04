@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDownIcon } from 'lucide-react';
@@ -93,10 +93,13 @@ function useNavigationShortcuts() {
   }, [router]);
 }
 
-function NavigationLink({ item }: { item: NavigationItem }) {
-  const pathname = usePathname();
-  const isActive = isAtHref(pathname, item.href);
-
+function NavigationLink({
+  item,
+  isActive,
+}: {
+  item: NavigationItem;
+  isActive: boolean;
+}) {
   return (
     <SidebarMenuItem>
       <Tooltip>
@@ -133,9 +136,24 @@ function NavigationLink({ item }: { item: NavigationItem }) {
   );
 }
 
+// On a dynamic route (/pets/[id]) the path is only known at request time: the
+// prerendered shell shows the menu without the active screen, then it streams in.
 export function AppSidebar() {
+  return (
+    <Suspense fallback={<SidebarNavigation pathname={null} />}>
+      <CurrentSidebarNavigation />
+    </Suspense>
+  );
+}
+
+function CurrentSidebarNavigation() {
+  return <SidebarNavigation pathname={usePathname()} />;
+}
+
+function SidebarNavigation({ pathname }: { pathname: string | null }) {
   const isMobile = useIsMobile();
-  const pathname = usePathname();
+  const isActive = (href: string) =>
+    pathname !== null && isAtHref(pathname, href);
   const { state } = useSidebar();
   const openGroups = JSON.parse(
     useSyncExternalStore(subscribeOpenGroups, readOpenGroups, () => '{}'),
@@ -169,7 +187,11 @@ export function AppSidebar() {
             const list = (
               <SidebarMenu className="gap-1">
                 {section.items.map((item) => (
-                  <NavigationLink key={item.key} item={item} />
+                  <NavigationLink
+                    key={item.key}
+                    item={item}
+                    isActive={isActive(item.href)}
+                  />
                 ))}
               </SidebarMenu>
             );
@@ -180,7 +202,7 @@ export function AppSidebar() {
 
             const group = section.group;
             const hasActiveItem = section.items.some((item) =>
-              isAtHref(pathname, item.href),
+              isActive(item.href),
             );
             // Reduced to icons, the sidebar always shows every group's icons.
             const isOpen = state === 'collapsed' || (openGroups[group] ?? true);

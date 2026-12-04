@@ -62,7 +62,7 @@ function SelectContent({
   sideOffset = 4,
   align = 'center',
   alignOffset = 0,
-  alignItemWithTrigger = true,
+  alignItemWithTrigger = false,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
@@ -77,6 +77,12 @@ function SelectContent({
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
+        // Always opens downward; with little room the list scrolls instead of flipping up.
+        collisionAvoidance={{
+          side: 'none',
+          align: 'shift',
+          fallbackAxisSide: 'none',
+        }}
         className="isolate z-50"
       >
         <SelectPrimitive.Popup
