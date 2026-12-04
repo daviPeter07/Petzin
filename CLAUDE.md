@@ -73,6 +73,7 @@ api/src/
 - `hooks/use-<módulo>.ts`: query key do módulo e mutations que a invalidam. Queries específicas de uma tela ficam no `utils/functions.ts` da rota.
 - Paginação: a API devolve `{ data, meta: { currentPage, lastPage, perPage, total } }` e recebe `page`, `perPage`, `search`, `sort`, `order`; o estado da listagem fica na URL com nuqs.
 - Telas não chamam `fetch` direto.
+- Navegação em `constants/navigation.ts` (telas, grupos, atalhos Alt+N). No desktop, sidebar (`components/layout/app-sidebar.tsx`); no celular não há sidebar, e sim o dock inferior (`components/layout/mobile-tab-bar/`), com o Painel no meio e o menu Mais com todas as telas. Tela nova entra só na lista.
 - Funções globais do front: `lib/format.ts` (`formatDateBR`, `formatDateTimeBR`, `formatCurrencyBR`), `lib/app-timezone.ts` (`todayInAppTimeZone`), `utils/form-fields.ts` (máscaras de telefone e dinheiro; `parseCurrencyInput` devolve string decimal), `utils/phone.ts`, `utils/search-text.ts`, `utils/validation.ts` + `constants/validation-messages.ts` (mensagens dos schemas Zod), `hooks/use-url-action.ts` (`?action=` abre modal).
 - Código só de servidor fica em `server/` com `import 'server-only'`.
 - Cache Components está ligado: componentes que leem a URL (nuqs, `useSearchParams`) precisam de `<Suspense>`, e nada de `Math.random()`/`Date.now()` no render.

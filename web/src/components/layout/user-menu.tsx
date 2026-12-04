@@ -41,7 +41,7 @@ export function UserMenu() {
             </div>
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="w-56">
+          <DropdownMenuContent side="right" align="end" className="w-56">
             <DropdownMenuItem
               disabled={logout.isPending}
               onClick={() => logout.mutate()}
