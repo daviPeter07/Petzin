@@ -1,0 +1,40 @@
+{
+  "name": "petzin",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "install:all": "npm --prefix api ci && pnpm --dir web install --frozen-lockfile",
+    "dev": "npm run db:up && npm run prisma:deploy && node scripts/dev.mjs",
+    "dev:api": "npm --prefix api run start:dev",
+    "dev:web": "pnpm --dir web dev",
+    "db:up": "docker compose up -d --wait db minio",
+    "db:down": "docker compose stop db minio",
+    "prisma:deploy": "npm --prefix api run prisma:deploy",
+    "prisma:seed": "npm --prefix api run prisma:seed",
+    "docker:up": "docker compose up --build",
+    "docker:up:detached": "docker compose up --build -d --wait",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "build": "npm run build:api && npm run build:web",
+    "build:api": "npm --prefix api run build",
+    "build:web": "pnpm --dir web build",
+    "lint": "npm run lint:api && npm run lint:web",
+    "lint:api": "npm --prefix api run lint",
+    "lint:web": "pnpm --dir web lint",
+    "typecheck": "npm run typecheck:api && npm run typecheck:web",
+    "typecheck:api": "npm --prefix api run typecheck",
+    "typecheck:web": "pnpm --dir web typecheck",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "npm run test:api && npm run test:web",
+    "test:api": "npm --prefix api run test",
+    "test:web": "pnpm --dir web test",
+    "test:e2e": "npm run db:up && npm --prefix api run test:e2e",
+    "test:concurrency": "npm run db:up && npm --prefix api run test:e2e -- --runTestsByPath src/modules/v1/reservations/test/e2e/reservations.e2e-spec.ts --testNamePattern=\"simultâneas|pedido em paralelo\"",
+    "test:cov": "npm --prefix api run test:cov",
+    "test:cov:api": "npm --prefix api run test:cov",
+    "test:watch:api": "npm --prefix api run test:watch",
+    "test:watch:web": "pnpm --dir web test:watch"
+  }
+}
