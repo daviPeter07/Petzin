@@ -21,3 +21,22 @@ export function getUniqueConstraintFields(
   if (typeof target === 'string') return [target];
   return [];
 }
+
+/** PostgreSQL errors Prisma doesn't model (EXCLUDE, CHECK, lock timeout) reach us as raw SQLSTATE codes. */
+export const POSTGRES_ERROR = {
+  EXCLUSION_VIOLATION: '23P01',
+  CHECK_VIOLATION: '23514',
+  LOCK_NOT_AVAILABLE: '55P03',
+} as const;
+
+export function getPostgresErrorCode(error: unknown): string | undefined {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError ||
+    error instanceof Prisma.PrismaClientUnknownRequestError
+  ) {
+    const meta = (error as { meta?: { code?: unknown } }).meta;
+    if (typeof meta?.code === 'string') return meta.code;
+    return /\b(23P01|23514|55P03)\b/.exec(error.message)?.[1];
+  }
+  return undefined;
+}

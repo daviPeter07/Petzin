@@ -11,6 +11,7 @@ import { HealthModule } from './modules/v1/health/health.module';
 import { HealthRecordsModule } from './modules/v1/health-records/health-records.module';
 import { OwnersModule } from './modules/v1/owners/owners.module';
 import { PetsModule } from './modules/v1/pets/pets.module';
+import { ReservationsModule } from './modules/v1/reservations/reservations.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
 
@@ -28,6 +29,7 @@ import { StorageModule } from './storage/storage.module';
     OwnersModule,
     PetsModule,
     HealthRecordsModule,
+    ReservationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
