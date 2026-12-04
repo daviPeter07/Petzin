@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComponentProps } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import {
   useController,
   type Control,
@@ -14,12 +15,16 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { PasswordInput } from './password-input';
 
 type TextFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: Path<T>;
   label: string;
   description?: string;
+  icon?: LucideIcon;
+  onVisibilityChange?: (visible: boolean) => void;
 } & Omit<ComponentProps<typeof Input>, 'name' | 'value' | 'defaultValue'>;
 
 export function TextField<T extends FieldValues>({
@@ -27,22 +32,40 @@ export function TextField<T extends FieldValues>({
   name,
   label,
   description,
+  icon: Icon,
+  onVisibilityChange,
   id,
+  type,
+  className,
   ...inputProps
 }: TextFieldProps<T>) {
   const { field, fieldState } = useController({ control, name });
   const inputId = id ?? `field-${name}`;
+  const sharedProps = {
+    ...inputProps,
+    ...field,
+    id: inputId,
+    value: field.value ?? '',
+    'aria-invalid': fieldState.invalid,
+    className: cn(Icon && 'pl-10', className),
+  };
 
   return (
     <Field data-invalid={fieldState.invalid}>
       <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
-      <Input
-        {...inputProps}
-        {...field}
-        id={inputId}
-        value={field.value ?? ''}
-        aria-invalid={fieldState.invalid}
-      />
+      <div className="relative">
+        {Icon && (
+          <Icon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2" />
+        )}
+        {type === 'password' ? (
+          <PasswordInput
+            {...sharedProps}
+            onVisibilityChange={onVisibilityChange}
+          />
+        ) : (
+          <Input {...sharedProps} type={type} />
+        )}
+      </div>
       {description && <FieldDescription>{description}</FieldDescription>}
       <FieldError errors={[fieldState.error]} />
     </Field>
