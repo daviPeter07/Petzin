@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { withNuqsTestingAdapter } from 'nuqs/adapters/testing';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LoginForm } from '@/app/(auth)/login/components/login-form';
@@ -15,11 +14,9 @@ function renderLoginForm(searchParams = '') {
   const queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false } },
   });
-  const NuqsAdapter = withNuqsTestingAdapter({ searchParams });
+  window.history.replaceState(null, '', `/login${searchParams}`);
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
-      <NuqsAdapter>{children}</NuqsAdapter>
-    </QueryClientProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
   return render(<LoginForm />, { wrapper });
 }

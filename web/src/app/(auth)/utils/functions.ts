@@ -2,7 +2,6 @@
 
 import { useState, type FocusEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { parseAsString, useQueryState } from 'nuqs';
 import { useStartSession } from '@/hooks/use-auth';
 import type { RegisterPayload } from '@/schemas/user';
 import { authService } from '@/services/auth';
@@ -12,9 +11,11 @@ export function safeRedirectPath(next: string | null) {
   return next?.startsWith('/') && !next.startsWith('//') ? next : '/';
 }
 
+// Read on submit, not on render: the form needs no Suspense and ships complete in the HTML.
 function useRedirectAfterLogin() {
-  const [next] = useQueryState('next', parseAsString);
-  return useStartSession(safeRedirectPath(next));
+  return useStartSession(() =>
+    safeRedirectPath(new URLSearchParams(window.location.search).get('next')),
+  );
 }
 
 export function useLogin() {

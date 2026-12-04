@@ -15,13 +15,13 @@ export function useCurrentUser() {
   });
 }
 
-export function useStartSession(redirectTo: string) {
+export function useStartSession(getRedirectTo: () => string) {
   const queryClient = useQueryClient();
   const router = useRouter();
 
   return (user: User) => {
     queryClient.setQueryData(currentUserQueryKey, user);
-    router.replace(redirectTo);
+    router.replace(getRedirectTo());
     router.refresh();
   };
 }
