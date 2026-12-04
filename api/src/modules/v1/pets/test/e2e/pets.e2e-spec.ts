@@ -1,6 +1,7 @@
 import { createAccessToken } from '@/common/test/helpers/auth-token';
 import { cleanDatabase } from '@/common/test/helpers/clean-database';
 import { createTestApp, TestApp } from '@/common/test/helpers/create-test-app';
+import { speciesIds } from '@/common/test/helpers/species';
 import {
   shiftDate,
   todayInTimeZone,
@@ -9,6 +10,7 @@ import {
 describe('Pets e histórico médico (e2e)', () => {
   let testApp: TestApp;
   let token: string;
+  let species: Awaited<ReturnType<typeof speciesIds>>;
   let ownerId: string;
 
   const api = (method: 'get' | 'post' | 'patch' | 'delete', url: string) =>
@@ -20,6 +22,7 @@ describe('Pets e histórico médico (e2e)', () => {
   beforeAll(async () => {
     testApp = await createTestApp();
     token = await createAccessToken(testApp);
+    species = await speciesIds(testApp);
   });
 
   beforeEach(async () => {
@@ -39,13 +42,13 @@ describe('Pets e histórico médico (e2e)', () => {
   it('cadastra pet com tutor; raça em branco vira null', async () => {
     const { body } = await createPet({
       name: 'Bidu',
-      species: 'OTHER',
+      speciesId: species.OTHER,
       breed: '  ',
     }).expect(201);
 
     expect(body).toMatchObject({
       name: 'Bidu',
-      species: 'OTHER',
+      species: { id: species.OTHER, name: 'Outro', canShareKennel: false },
       breed: null,
       owner: { id: ownerId, name: 'Carlos Almeida' },
     });
@@ -54,25 +57,25 @@ describe('Pets e histórico médico (e2e)', () => {
   it('espécie fora da lista e tutor inexistente são recusados', async () => {
     const invalid = await createPet({
       name: 'Rex',
-      species: 'Cachorra',
+      speciesId: 'Cachorra',
     }).expect(400);
-    expect(invalid.body.errors[0].field).toBe('species');
+    expect(invalid.body.errors[0].field).toBe('speciesId');
 
     const missing = await api('post', '/pets')
       .send({
         ownerId: '6f1c3c1e-7a51-4c2e-9f0b-2f4f4f3f8a10',
         name: 'Rex',
-        species: 'DOG',
+        speciesId: species.DOG,
       })
       .expect(404);
     expect(missing.body.code).toBe('RESOURCE_NOT_FOUND');
   });
 
   it('filtra por espécie e busca pelo nome do pet ou do tutor', async () => {
-    await createPet({ name: 'Rex', species: 'DOG' });
-    await createPet({ name: 'Luna', species: 'CAT' });
+    await createPet({ name: 'Rex', speciesId: species.DOG });
+    await createPet({ name: 'Luna', speciesId: species.CAT });
 
-    const cats = await api('get', '/pets?species=CAT').expect(200);
+    const cats = await api('get', `/pets?speciesId=${species.CAT}`).expect(200);
     expect(cats.body.data.map((p: { name: string }) => p.name)).toEqual([
       'Luna',
     ]);
@@ -85,12 +88,18 @@ describe('Pets e histórico médico (e2e)', () => {
     const summary = await api('get', '/pets/summary').expect(200);
     expect(summary.body).toEqual({
       total: 2,
-      bySpecies: { DOG: 1, CAT: 1, OTHER: 0 },
+      bySpecies: [
+        { species: { id: species.DOG, name: 'Cachorro' }, pets: 1 },
+        { species: { id: species.CAT, name: 'Gato' }, pets: 1 },
+      ],
     });
   });
 
   it('histórico do Rex: mais recente primeiro, filtrável por tipo', async () => {
-    const { body: rex } = await createPet({ name: 'Rex', species: 'DOG' });
+    const { body: rex } = await createPet({
+      name: 'Rex',
+      speciesId: species.DOG,
+    });
     const records = `/pets/${rex.id}/health-records`;
 
     await api('post', records)
@@ -115,7 +124,10 @@ describe('Pets e histórico médico (e2e)', () => {
   });
 
   it('data inexistente é 400; data futura é 422', async () => {
-    const { body: rex } = await createPet({ name: 'Rex', species: 'DOG' });
+    const { body: rex } = await createPet({
+      name: 'Rex',
+      speciesId: species.DOG,
+    });
     const records = `/pets/${rex.id}/health-records`;
 
     await api('post', records)
@@ -130,7 +142,10 @@ describe('Pets e histórico médico (e2e)', () => {
   });
 
   it('pet com histórico não é excluído; o registro pode ser removido', async () => {
-    const { body: rex } = await createPet({ name: 'Rex', species: 'DOG' });
+    const { body: rex } = await createPet({
+      name: 'Rex',
+      speciesId: species.DOG,
+    });
     const { body: record } = await api('post', `/pets/${rex.id}/health-records`)
       .send({
         type: 'NOTE',
@@ -152,7 +167,10 @@ describe('Pets e histórico médico (e2e)', () => {
   });
 
   it('transfere o pet para outro tutor', async () => {
-    const { body: rex } = await createPet({ name: 'Rex', species: 'DOG' });
+    const { body: rex } = await createPet({
+      name: 'Rex',
+      speciesId: species.DOG,
+    });
     const { body: ana } = await api('post', '/owners').send({
       name: 'Ana',
       phone: '11988887777',

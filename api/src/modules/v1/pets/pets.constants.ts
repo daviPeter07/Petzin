@@ -1,3 +1,5 @@
+import { SPECIES_SELECT } from '../species/species.constants';
+
 export const PET_ERROR_CODES = {
   PET_HAS_HEALTH_RECORDS: 'PET_HAS_HEALTH_RECORDS',
   PET_HAS_RESERVATIONS: 'PET_HAS_RESERVATIONS',
@@ -25,7 +27,7 @@ export type PetSortKey = (typeof PET_SORT_KEYS)[number];
 export const PET_SELECT = {
   id: true,
   name: true,
-  species: true,
+  species: { select: SPECIES_SELECT },
   breed: true,
   photoKey: true,
   createdAt: true,

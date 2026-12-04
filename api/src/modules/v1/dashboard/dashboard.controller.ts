@@ -24,6 +24,10 @@ export class DashboardController {
   @ApiOkResponse({
     schema: {
       example: {
+        comparison: {
+          current: { from: '2026-11-05', to: '2026-12-04' },
+          previous: { from: '2026-10-06', to: '2026-11-04' },
+        },
         revenue: { current: '2730.00', previous: '2100.00' },
         reservations: { current: 8, previous: 6 },
         checkInsToday: 2,
@@ -32,8 +36,8 @@ export class DashboardController {
         reservationsByMonth: [{ month: '2026-12', reservations: 8 }],
         occupancy: { occupied: 5, free: 9, inactive: 1 },
         staysBySpecies: [
-          { species: 'DOG', stays: 9 },
-          { species: 'CAT', stays: 2 },
+          { species: { id: '…', name: 'Cachorro' }, stays: 9 },
+          { species: { id: '…', name: 'Gato' }, stays: 2 },
         ],
       },
     },

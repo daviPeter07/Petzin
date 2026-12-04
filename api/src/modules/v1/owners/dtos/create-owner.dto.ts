@@ -1,6 +1,16 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
+import { CreatePetDto } from '../../pets/dtos/create-pet.dto';
 import { onlyDigits } from '@/utils/functions/only-digits.function';
 import { OWNER_LIMITS } from '../owners.constants';
 
@@ -29,4 +39,24 @@ export class CreateOwnerDto {
   @IsString({ message: 'Informe o telefone com DDD.' })
   @Matches(/^\d{10,13}$/, { message: 'Informe o telefone com DDD.' })
   phone: string;
+}
+
+export const OWNER_MAX_PETS_AT_ONCE = 10;
+
+/** A pet registered together with its new owner. */
+export class OwnerPetDto extends OmitType(CreatePetDto, ['ownerId'] as const) {}
+
+export class CreateOwnerWithPetsDto extends CreateOwnerDto {
+  @ApiPropertyOptional({
+    type: [OwnerPetDto],
+    description: 'Pets cadastrados junto com o tutor, na mesma operação.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(OWNER_MAX_PETS_AT_ONCE, {
+    message: `Cadastre até ${OWNER_MAX_PETS_AT_ONCE} pets de uma vez.`,
+  })
+  @ValidateNested({ each: true })
+  @Type(() => OwnerPetDto)
+  pets?: OwnerPetDto[];
 }

@@ -98,7 +98,8 @@ export class ReservationsService {
   async summary({
     from,
   }: ReservationsSummaryQueryDto): Promise<ReservationsSummaryResponse> {
-    const today = toDbDate(this.today());
+    const todayDate = this.today();
+    const today = toDbDate(todayDate);
     const inPeriod = {
       status: ReservationStatus.CONFIRMED,
       ...(from && { checkOut: { gt: toDbDate(from) } }),
@@ -126,6 +127,7 @@ export class ReservationsService {
       ]);
 
     return {
+      today: todayDate,
       reservations: period._count._all,
       revenue: fromCents(toCents(period._sum.totalAmount ?? '0')),
       hostedPets,

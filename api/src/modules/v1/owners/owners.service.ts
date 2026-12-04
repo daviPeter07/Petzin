@@ -2,13 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { StateConflictException } from '@/common/exceptions/state-conflict.exception';
 import { PrismaService } from '@/prisma/prisma.service';
+import { SPECIES_SELECT } from '../species/species.constants';
 import { StorageService } from '@/storage/storage.service';
 import {
   pageArgs,
   toPaginated,
   type Paginated,
 } from '@/utils/functions/paginate.function';
-import { CreateOwnerDto } from './dtos/create-owner.dto';
+import { CreateOwnerWithPetsDto } from './dtos/create-owner.dto';
 import { ListOwnersQueryDto } from './dtos/list-owners-query.dto';
 import { UpdateOwnerDto } from './dtos/update-owner.dto';
 import {
@@ -16,11 +17,7 @@ import {
   OWNER_ERROR_CODES,
   OWNER_SELECT,
 } from './owners.constants';
-import {
-  ownerOrderBy,
-  ownerSearchWhere,
-  toOwnerResponse,
-} from './owners.functions';
+import { ownerOrderBy, ownerWhere, toOwnerResponse } from './owners.functions';
 import type {
   OwnerDetailsResponse,
   OwnerResponse,
@@ -38,7 +35,7 @@ export class OwnersService {
   ) {}
 
   async list(query: ListOwnersQueryDto): Promise<Paginated<OwnerResponse>> {
-    const where = ownerSearchWhere(query.search);
+    const where = ownerWhere(query.search, query);
     const [owners, total] = await this.prisma.$transaction([
       this.prisma.owner.findMany({
         where,
@@ -79,7 +76,7 @@ export class OwnersService {
           select: {
             id: true,
             name: true,
-            species: true,
+            species: { select: SPECIES_SELECT },
             breed: true,
             photoKey: true,
           },
@@ -98,9 +95,36 @@ export class OwnersService {
     };
   }
 
-  async create(dto: CreateOwnerDto): Promise<OwnerResponse> {
+  /** The owner and the pets sent with it are created together, or not at all. */
+  async create(dto: CreateOwnerWithPetsDto): Promise<OwnerResponse> {
+    const pets = dto.pets ?? [];
+    const speciesIds = [...new Set(pets.map((pet) => pet.speciesId))];
+    const found = await this.prisma.species.count({
+      where: { id: { in: speciesIds } },
+    });
+    if (found < speciesIds.length) {
+      const known = await this.prisma.species.findMany({
+        where: { id: { in: speciesIds } },
+        select: { id: true },
+      });
+      const missing = speciesIds.find(
+        (id) => !known.some((item) => item.id === id),
+      )!;
+      throw new ResourceNotFoundException('Espécie', missing);
+    }
+
     const owner = await this.prisma.owner.create({
-      data: { name: dto.name, phone: dto.phone },
+      data: {
+        name: dto.name,
+        phone: dto.phone,
+        pets: {
+          create: pets.map((pet) => ({
+            name: pet.name,
+            speciesId: pet.speciesId,
+            breed: pet.breed ?? null,
+          })),
+        },
+      },
       select: OWNER_SELECT,
     });
     return toOwnerResponse(owner);

@@ -1,4 +1,3 @@
-import { PetSpecies } from '@prisma/client';
 import { BusinessRuleException } from '@/common/exceptions/business-rule.exception';
 import { shiftDate } from '@/utils/functions/calendar-date.function';
 import {
@@ -59,10 +58,10 @@ type GroupPet = {
   id: string;
   name: string;
   ownerId: string;
-  species: PetSpecies;
+  species: { canShareKennel: boolean };
 };
 
-/** One kennel holds the owner's pets: one of any species, or two dogs. */
+/** One kennel holds the owner's pets: one of any species, or two of species that share (dogs). */
 export function checkPetGroup(pets: GroupPet[], ownerId: string): void {
   const strangers = pets.filter((pet) => pet.ownerId !== ownerId);
   if (strangers.length > 0) {
@@ -72,7 +71,7 @@ export function checkPetGroup(pets: GroupPet[], ownerId: string): void {
       { petIds: strangers.map((pet) => pet.id) },
     );
   }
-  if (pets.length > 1 && pets.some((pet) => pet.species !== PetSpecies.DOG)) {
+  if (pets.length > 1 && pets.some((pet) => !pet.species.canShareKennel)) {
     throw new BusinessRuleException(
       CODES.ONLY_DOGS_SHARE_KENNEL,
       'Dois pets só dividem canil se forem cachorros.',

@@ -4,6 +4,7 @@ import { ReservationStatus } from '@prisma/client';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { StateConflictException } from '@/common/exceptions/state-conflict.exception';
 import { PrismaService } from '@/prisma/prisma.service';
+import { SPECIES_SELECT } from '../species/species.constants';
 import { ERROR_CODES } from '@/utils/constants/error-codes.constants';
 import { StorageService } from '@/storage/storage.service';
 import {
@@ -67,7 +68,7 @@ export class KennelsService {
                   select: {
                     id: true,
                     name: true,
-                    species: true,
+                    species: { select: SPECIES_SELECT },
                     photoKey: true,
                   },
                 },

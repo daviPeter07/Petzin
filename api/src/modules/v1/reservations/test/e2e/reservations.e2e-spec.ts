@@ -1,6 +1,7 @@
 import { createAccessToken } from '@/common/test/helpers/auth-token';
 import { cleanDatabase } from '@/common/test/helpers/clean-database';
 import { createTestApp, TestApp } from '@/common/test/helpers/create-test-app';
+import { speciesIds } from '@/common/test/helpers/species';
 import {
   shiftDate,
   toDbDate,
@@ -10,6 +11,7 @@ import {
 describe('Reservas (e2e)', () => {
   let testApp: TestApp;
   let token: string;
+  let species: Awaited<ReturnType<typeof speciesIds>>;
   const today = todayInTimeZone('America/Manaus');
   const day = (offset: number) => shiftDate(today, offset);
 
@@ -26,9 +28,13 @@ describe('Reservas (e2e)', () => {
     return body.id as string;
   }
 
-  async function pet(ownerId: string, name: string, species = 'DOG') {
+  async function pet(
+    ownerId: string,
+    name: string,
+    code: keyof typeof species = 'DOG',
+  ) {
     const { body } = await api('post', '/pets')
-      .send({ ownerId, name, species })
+      .send({ ownerId, name, speciesId: species[code] })
       .expect(201);
     return body.id as string;
   }
@@ -44,6 +50,7 @@ describe('Reservas (e2e)', () => {
   beforeAll(async () => {
     testApp = await createTestApp();
     token = await createAccessToken(testApp);
+    species = await speciesIds(testApp);
   });
 
   beforeEach(() => cleanDatabase(testApp));
@@ -252,12 +259,48 @@ describe('Reservas (e2e)', () => {
       `/reservations/summary?from=${day(-30)}`,
     ).expect(200);
     expect(summary).toEqual({
+      today,
       reservations: 2,
       revenue: '420.00',
       hostedPets: 1,
       checkInsToday: 1,
       checkOutsToday: 0,
     });
+  });
+
+  it('filtra por tutor, por pet e pelas datas de entrada e saída', async () => {
+    const carlos = await owner('Carlos');
+    const ana = await owner('Ana');
+    const rex = await pet(carlos, 'Rex');
+    const luna = await pet(ana, 'Luna', 'CAT');
+    const { body: first } = await book(carlos, [rex], day(5), day(8)).expect(
+      201,
+    );
+    const { body: second } = await book(ana, [luna], day(8), day(10)).expect(
+      201,
+    );
+
+    const ids = async (query: string) => {
+      const { body } = await api('get', `/reservations?${query}`).expect(200);
+      return (body.data as { id: string }[]).map((r) => r.id);
+    };
+
+    expect(await ids('owner=ana')).toEqual([second.id]);
+    expect(await ids('pet=rex')).toEqual([first.id]);
+    expect(await ids(`checkIn=${day(8)}`)).toEqual([second.id]);
+    expect(await ids(`checkOut=${day(8)}`)).toEqual([first.id]);
+    expect(await ids('sort=checkOut&order=asc')).toEqual([first.id, second.id]);
+    expect(await ids(`checkInFrom=${day(6)}&checkInTo=${day(8)}`)).toEqual([
+      second.id,
+    ]);
+
+    await api('patch', `/reservations/${second.id}/cancel`).expect(200);
+    expect(await ids('status=ACTIVE')).toEqual([first.id]);
+
+    const { body: summary } = await api('get', '/reservations/summary').expect(
+      200,
+    );
+    expect(summary.today).toBe(today);
   });
 
   it('pet com reserva não é excluído nem transferido', async () => {

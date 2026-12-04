@@ -1,3 +1,5 @@
+import { SPECIES_SELECT } from '../species/species.constants';
+
 export const RESERVATION_ERROR_CODES = {
   CHECK_OUT_NOT_AFTER_CHECK_IN: 'CHECK_OUT_NOT_AFTER_CHECK_IN',
   CHECK_IN_IN_PAST: 'CHECK_IN_IN_PAST',
@@ -35,7 +37,20 @@ export const RESERVATION_STAGES = [
 ] as const;
 export type ReservationStage = (typeof RESERVATION_STAGES)[number];
 
-export const RESERVATION_SORT_KEYS = ['code', 'checkIn', 'total'] as const;
+/** Listing filter: a stage, or ACTIVE for every reservation that wasn't cancelled. */
+export const RESERVATION_STATUS_FILTERS = [
+  ...RESERVATION_STAGES,
+  'ACTIVE',
+] as const;
+export type ReservationStatusFilter =
+  (typeof RESERVATION_STATUS_FILTERS)[number];
+
+export const RESERVATION_SORT_KEYS = [
+  'code',
+  'checkIn',
+  'checkOut',
+  'total',
+] as const;
 export type ReservationSortKey = (typeof RESERVATION_SORT_KEYS)[number];
 
 export const RESERVATION_SELECT = {
@@ -58,7 +73,7 @@ export const RESERVATION_SELECT = {
         select: {
           id: true,
           name: true,
-          species: true,
+          species: { select: SPECIES_SELECT },
           breed: true,
           photoKey: true,
         },

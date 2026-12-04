@@ -1,4 +1,4 @@
-import type { PetSpecies } from '@prisma/client';
+import type { SpeciesSummary } from '../../species/types/species-response.type';
 import type { KennelStatus } from '../kennels.constants';
 
 export type KennelStay = {
@@ -10,7 +10,7 @@ export type KennelStay = {
   pets: {
     id: string;
     name: string;
-    species: PetSpecies;
+    species: SpeciesSummary;
     photoUrl: string | null;
   }[];
 };

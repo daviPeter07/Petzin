@@ -2,11 +2,13 @@ import sharp from 'sharp';
 import { createAccessToken } from '@/common/test/helpers/auth-token';
 import { cleanDatabase } from '@/common/test/helpers/clean-database';
 import { createTestApp, TestApp } from '@/common/test/helpers/create-test-app';
+import { speciesIds } from '@/common/test/helpers/species';
 
 // Runs against the MinIO from docker-compose (`docker compose up -d minio`).
 describe('Foto do pet (e2e)', () => {
   let testApp: TestApp;
   let token: string;
+  let species: Awaited<ReturnType<typeof speciesIds>>;
   let petId: string;
 
   const api = (method: 'get' | 'put' | 'delete' | 'post', url: string) =>
@@ -30,6 +32,7 @@ describe('Foto do pet (e2e)', () => {
   beforeAll(async () => {
     testApp = await createTestApp();
     token = await createAccessToken(testApp);
+    species = await speciesIds(testApp);
   });
 
   beforeEach(async () => {
@@ -41,7 +44,7 @@ describe('Foto do pet (e2e)', () => {
     const { body: pet } = await api('post', '/pets').send({
       ownerId: owner.id,
       name: 'Rex',
-      species: 'DOG',
+      speciesId: species.DOG,
     });
     petId = pet.id;
   });

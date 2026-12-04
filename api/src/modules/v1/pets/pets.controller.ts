@@ -40,7 +40,7 @@ import { PetsService } from './pets.service';
 const PET_EXAMPLE = {
   id: '0b0f3b4e-2f7d-4d9e-8f9c-0a6a7f5c2d11',
   name: 'Rex',
-  species: 'DOG',
+  species: { id: '…', name: 'Cachorro', canShareKennel: true },
   breed: 'Labrador',
   photoUrl: 'http://localhost:9000/petzin/pets/0b0f3b4e/4c1d.webp',
   owner: { id: '…', name: 'Carlos Almeida', phone: '92991234567' },
@@ -75,7 +75,13 @@ export class PetsController {
   @ApiOperation({ summary: 'Indicadores dos pets, por espécie' })
   @ApiOkResponse({
     schema: {
-      example: { total: 16, bySpecies: { DOG: 10, CAT: 4, OTHER: 2 } },
+      example: {
+        total: 16,
+        bySpecies: [
+          { species: { id: '…', name: 'Cachorro' }, pets: 10 },
+          { species: { id: '…', name: 'Gato' }, pets: 4 },
+        ],
+      },
     },
   })
   summary() {

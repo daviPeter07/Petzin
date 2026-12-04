@@ -1,9 +1,9 @@
-import type { PetSpecies } from '@prisma/client';
+import type { SpeciesSummary } from '../../species/types/species-response.type';
 
 export type PetResponse = {
   id: string;
   name: string;
-  species: PetSpecies;
+  species: SpeciesSummary;
   breed: string | null;
   photoUrl: string | null;
   owner: { id: string; name: string; phone: string };
@@ -12,5 +12,6 @@ export type PetResponse = {
 
 export type PetsSummaryResponse = {
   total: number;
-  bySpecies: Record<PetSpecies, number>;
+  /** Most common first. */
+  bySpecies: { species: { id: string; name: string }; pets: number }[];
 };

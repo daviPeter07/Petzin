@@ -55,11 +55,15 @@ export class PetsService {
 
   async summary(): Promise<PetsSummaryResponse> {
     const groups = await this.prisma.pet.groupBy({
-      by: ['species'],
+      by: ['speciesId'],
       _count: { _all: true },
-      orderBy: { species: 'asc' },
+      orderBy: { speciesId: 'asc' },
     });
-    return toPetsSummary(groups);
+    const species = await this.prisma.species.findMany({
+      where: { id: { in: groups.map((group) => group.speciesId) } },
+      select: { id: true, name: true },
+    });
+    return toPetsSummary(groups, species);
   }
 
   async findOne(id: string): Promise<PetResponse> {
@@ -73,11 +77,12 @@ export class PetsService {
 
   async create(dto: CreatePetDto): Promise<PetResponse> {
     await this.ensureOwnerExists(dto.ownerId);
+    await this.ensureSpeciesExists(dto.speciesId);
     const pet = await this.prisma.pet.create({
       data: {
         ownerId: dto.ownerId,
         name: dto.name,
-        species: dto.species,
+        speciesId: dto.speciesId,
         breed: dto.breed ?? null,
       },
       select: PET_SELECT,
@@ -91,6 +96,7 @@ export class PetsService {
       select: { ownerId: true },
     });
     if (!current) throw new ResourceNotFoundException(RESOURCE, id);
+    if (dto.speciesId) await this.ensureSpeciesExists(dto.speciesId);
     if (dto.ownerId && dto.ownerId !== current.ownerId) {
       await this.ensureOwnerExists(dto.ownerId);
       // Past stays belong to the owner who booked them.
@@ -105,7 +111,7 @@ export class PetsService {
       data: {
         ownerId: dto.ownerId,
         name: dto.name,
-        species: dto.species,
+        speciesId: dto.speciesId,
         breed: dto.breed,
       },
       select: PET_SELECT,
@@ -198,6 +204,14 @@ export class PetsService {
         { reservations },
       );
     }
+  }
+
+  private async ensureSpeciesExists(speciesId: string) {
+    const species = await this.prisma.species.findUnique({
+      where: { id: speciesId },
+      select: { id: true },
+    });
+    if (!species) throw new ResourceNotFoundException('Espécie', speciesId);
   }
 
   private async ensureOwnerExists(ownerId: string) {

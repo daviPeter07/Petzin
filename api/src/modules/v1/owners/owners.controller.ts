@@ -23,7 +23,7 @@ import {
 } from '@nestjs/swagger';
 import { ErrorResponseDto } from '@/common/dto/error-response.dto';
 import { SWAGGER_BEARER_AUTH } from '@/utils/constants/app.constants';
-import { CreateOwnerDto } from './dtos/create-owner.dto';
+import { CreateOwnerWithPetsDto } from './dtos/create-owner.dto';
 import { ListOwnersQueryDto } from './dtos/list-owners-query.dto';
 import { UpdateOwnerDto } from './dtos/update-owner.dto';
 import { OwnersService } from './owners.service';
@@ -84,11 +84,15 @@ export class OwnersController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Cadastrar tutor' })
+  @ApiOperation({
+    summary: 'Cadastrar tutor',
+    description:
+      'Pode trazer os pets em `pets`: tutor e pets são criados juntos.',
+  })
   @ApiCreatedResponse({
     schema: { example: { ...OWNER_EXAMPLE, petsCount: 0 } },
   })
-  create(@Body() dto: CreateOwnerDto) {
+  create(@Body() dto: CreateOwnerWithPetsDto) {
     return this.ownersService.create(dto);
   }
 

@@ -1,4 +1,4 @@
-import { PetSpecies, type Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import type { SortOrder } from '@/utils/constants/app.constants';
 import type { ListPetsQueryDto } from './dtos/list-pets-query.dto';
 import type { PetSortKey } from './pets.constants';
@@ -9,14 +9,14 @@ import type {
 
 export function petWhere({
   search,
-  species,
+  speciesId,
   ownerId,
 }: Pick<
   ListPetsQueryDto,
-  'search' | 'species' | 'ownerId'
+  'search' | 'speciesId' | 'ownerId'
 >): Prisma.PetWhereInput {
   return {
-    ...(species && { species }),
+    ...(speciesId && { speciesId }),
     ...(ownerId && { ownerId }),
     ...(search && {
       OR: [
@@ -66,16 +66,23 @@ export function petPhotoKey(petId: string, uploadId: string) {
 }
 
 export function toPetsSummary(
-  groups: { species: PetSpecies; _count: { _all: number } }[],
+  groups: { speciesId: string; _count: { _all: number } }[],
+  species: { id: string; name: string }[],
 ): PetsSummaryResponse {
-  const bySpecies = Object.fromEntries(
-    Object.values(PetSpecies).map((species) => [species, 0]),
-  ) as Record<PetSpecies, number>;
-
-  for (const group of groups) bySpecies[group.species] = group._count._all;
+  const bySpecies = groups
+    .map((group) => ({
+      species: species.find((item) => item.id === group.speciesId)!,
+      pets: group._count._all,
+    }))
+    .filter((item) => item.species)
+    .sort(
+      (a, b) =>
+        b.pets - a.pets ||
+        a.species.name.localeCompare(b.species.name, 'pt-BR'),
+    );
 
   return {
-    total: Object.values(bySpecies).reduce((sum, count) => sum + count, 0),
+    total: bySpecies.reduce((sum, item) => sum + item.pets, 0),
     bySpecies,
   };
 }

@@ -1,10 +1,12 @@
 import { createAccessToken } from '@/common/test/helpers/auth-token';
 import { cleanDatabase } from '@/common/test/helpers/clean-database';
 import { createTestApp, TestApp } from '@/common/test/helpers/create-test-app';
+import { speciesIds } from '@/common/test/helpers/species';
 
 describe('Owners (e2e)', () => {
   let testApp: TestApp;
   let token: string;
+  let species: Awaited<ReturnType<typeof speciesIds>>;
 
   const api = (method: 'get' | 'post' | 'patch' | 'delete', url: string) =>
     testApp
@@ -15,6 +17,7 @@ describe('Owners (e2e)', () => {
   beforeAll(async () => {
     testApp = await createTestApp();
     token = await createAccessToken(testApp);
+    species = await speciesIds(testApp);
   });
 
   beforeEach(async () => {
@@ -97,7 +100,7 @@ describe('Owners (e2e)', () => {
       phone: '11999999999',
     });
     const { body: pet } = await api('post', '/pets')
-      .send({ ownerId: owner.id, name: 'Rex', species: 'DOG' })
+      .send({ ownerId: owner.id, name: 'Rex', speciesId: species.DOG })
       .expect(201);
 
     const conflict = await api('delete', `/owners/${owner.id}`).expect(409);
@@ -117,7 +120,7 @@ describe('Owners (e2e)', () => {
     await api('post', '/pets').send({
       ownerId: owner.id,
       name: 'Rex',
-      species: 'DOG',
+      speciesId: species.DOG,
     });
 
     const { body } = await api('get', '/owners/summary').expect(200);
@@ -131,5 +134,76 @@ describe('Owners (e2e)', () => {
       '/owners/6f1c3c1e-7a51-4c2e-9f0b-2f4f4f3f8a10',
     ).expect(404);
     expect(body.code).toBe('RESOURCE_NOT_FOUND');
+  });
+
+  it('cadastra o tutor já com o pet, de uma vez', async () => {
+    const { body } = await api('post', '/owners')
+      .send({
+        name: 'Carlos',
+        phone: '11999999999',
+        pets: [
+          { name: 'Rex', speciesId: species.DOG, breed: 'Labrador' },
+          { name: 'Mia', speciesId: species.CAT },
+        ],
+      })
+      .expect(201);
+    expect(body.petsCount).toBe(2);
+
+    const { body: details } = await api('get', `/owners/${body.id}`).expect(
+      200,
+    );
+    expect(details.pets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'Rex',
+          species: expect.objectContaining({ name: 'Cachorro' }),
+        }),
+        expect.objectContaining({
+          name: 'Mia',
+          species: expect.objectContaining({ name: 'Gato' }),
+        }),
+      ]),
+    );
+  });
+
+  it('recusa mais de 10 pets de uma vez', async () => {
+    const pets = Array.from({ length: 11 }, (_, i) => ({
+      name: `Pet ${i}`,
+      speciesId: species.CAT,
+    }));
+    await api('post', '/owners')
+      .send({ name: 'Carlos', phone: '11999999999', pets })
+      .expect(400);
+  });
+
+  it('pet com espécie inexistente desfaz o cadastro inteiro', async () => {
+    await api('post', '/owners')
+      .send({
+        name: 'Carlos',
+        phone: '11999999999',
+        pets: [
+          { name: 'Rex', speciesId: '6f1c3c1e-7a51-4c2e-9f0b-2f4f4f3f8a10' },
+        ],
+      })
+      .expect(404);
+    const { body } = await api('get', '/owners').expect(200);
+    expect(body.meta.total).toBe(0);
+  });
+
+  it('filtra quem tem ou não tem pets', async () => {
+    await api('post', '/owners').send({
+      name: 'Carlos',
+      phone: '11999999999',
+      pets: [{ name: 'Rex', speciesId: species.DOG }],
+    });
+    await api('post', '/owners').send({ name: 'Ana', phone: '11988887777' });
+
+    const without = await api('get', '/owners?hasPets=false').expect(200);
+    expect(without.body.data.map((o: { name: string }) => o.name)).toEqual([
+      'Ana',
+    ]);
+
+    const recent = await api('get', '/owners?createdWithin=30').expect(200);
+    expect(recent.body.meta.total).toBe(2);
   });
 });

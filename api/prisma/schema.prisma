@@ -19,14 +19,6 @@ model User {
   @@map("users")
 }
 
-enum PetSpecies {
-  DOG
-  CAT
-  OTHER
-
-  @@map("pet_species")
-}
-
 enum HealthRecordType {
   VACCINE
   CONSULTATION
@@ -53,24 +45,38 @@ model Owner {
   @@map("owners")
 }
 
+/// Registered by the front desk. Only species marked `canShareKennel` (dogs) put two pets in one kennel.
+model Species {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String   @unique @db.VarChar(40)
+  canShareKennel Boolean  @default(false) @map("can_share_kennel")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  pets Pet[]
+
+  @@map("species")
+}
+
 model Pet {
-  id        String     @id @default(uuid()) @db.Uuid
-  ownerId   String     @map("owner_id") @db.Uuid
-  name      String     @db.VarChar(80)
-  species   PetSpecies
-  breed     String?    @db.VarChar(80)
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  name      String   @db.VarChar(80)
+  speciesId String   @map("species_id") @db.Uuid
+  breed     String?  @db.VarChar(80)
   /// Object key of the profile photo in storage; null when the pet has none.
-  photoKey  String?    @map("photo_key") @db.VarChar(200)
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  photoKey  String?  @map("photo_key") @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   owner            Owner            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  species          Species          @relation(fields: [speciesId], references: [id], onDelete: Restrict)
   healthRecords    HealthRecord[]
   reservationStays ReservationPet[]
 
   /// Target of the composite FK that keeps a reservation's pets with the reservation's owner.
   @@unique([id, ownerId])
   @@index([ownerId])
+  @@index([speciesId])
   @@index([name])
   @@map("pets")
 }

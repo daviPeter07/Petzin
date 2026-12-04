@@ -36,11 +36,17 @@ export class DashboardService {
       this.configService.getOrThrow<string>('hotelTimeZone'),
       now,
     );
-    const { current, previous } = periodWindows(today, Number(period));
     const months = lastMonths(today, DASHBOARD_MONTHS);
     const day = toDbDate(today);
+    const { current, previous } =
+      period === 'all'
+        ? {
+            current: { from: await this.firstCheckIn(today), to: today },
+            previous: null,
+          }
+        : periodWindows(today, Number(period));
     // One read covers both periods and the monthly chart.
-    const since = [previous.from, `${months[0]}-01`].sort()[0];
+    const since = [previous?.from ?? current.from, `${months[0]}-01`].sort()[0];
 
     const [stays, kennels, checkIns, checkOuts, species] =
       await this.prisma.$transaction([
@@ -78,7 +84,9 @@ export class DashboardService {
             status: CONFIRMED,
             checkIn: { gte: toDbDate(current.from), lte: day },
           },
-          select: { pet: { select: { species: true } } },
+          select: {
+            pet: { select: { species: { select: { id: true, name: true } } } },
+          },
         }),
       ]);
 
@@ -87,20 +95,39 @@ export class DashboardService {
       totalCents: toCents(stay.totalAmount.toFixed(2)),
     }));
     const inCurrent = rows.filter((row) => inWindow(row.checkIn, current));
-    const inPrevious = rows.filter((row) => inWindow(row.checkIn, previous));
+    const inPrevious = previous
+      ? rows.filter((row) => inWindow(row.checkIn, previous))
+      : null;
     const sum = (list: typeof rows) =>
       fromCents(list.reduce((total, row) => total + row.totalCents, 0));
 
     const occupied = kennels.filter(
       (kennel) => kennel._count.reservations > 0,
     ).length;
-    const bySpecies = new Map<string, number>();
-    for (const { pet } of species)
-      bySpecies.set(pet.species, (bySpecies.get(pet.species) ?? 0) + 1);
+    const bySpecies = new Map<
+      string,
+      { species: { id: string; name: string }; stays: number }
+    >();
+    for (const { pet } of species) {
+      const entry = bySpecies.get(pet.species.id) ?? {
+        species: pet.species,
+        stays: 0,
+      };
+      entry.stays += 1;
+      bySpecies.set(pet.species.id, entry);
+    }
 
     return {
-      revenue: { current: sum(inCurrent), previous: sum(inPrevious) },
-      reservations: { current: inCurrent.length, previous: inPrevious.length },
+      today,
+      comparison: { current, previous },
+      revenue: {
+        current: sum(inCurrent),
+        previous: inPrevious && sum(inPrevious),
+      },
+      reservations: {
+        current: inCurrent.length,
+        previous: inPrevious?.length ?? null,
+      },
       checkInsToday: checkIns,
       checkOutsToday: checkOuts,
       revenueByDay: revenueByDay(inCurrent, current),
@@ -119,13 +146,17 @@ export class DashboardService {
           (kennel) => !kennel.active && kennel._count.reservations === 0,
         ).length,
       },
-      staysBySpecies: [...bySpecies]
-        .map(([key, stays]) => ({
-          species:
-            key as DashboardResponse['staysBySpecies'][number]['species'],
-          stays,
-        }))
-        .sort((a, b) => b.stays - a.stays),
+      staysBySpecies: [...bySpecies.values()].sort((a, b) => b.stays - a.stays),
     };
+  }
+
+  /** Start of the whole history: the first stay's check-in, or today when there is none yet. */
+  private async firstCheckIn(today: string): Promise<string> {
+    const first = await this.prisma.reservation.findFirst({
+      where: { status: CONFIRMED, checkIn: { lte: toDbDate(today) } },
+      orderBy: { checkIn: 'asc' },
+      select: { checkIn: true },
+    });
+    return first ? fromDbDate(first.checkIn) : today;
   }
 }
