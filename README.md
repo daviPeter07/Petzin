@@ -87,6 +87,7 @@ cp .env.example .env
 npm install
 docker compose up -d db minio
 npm run prisma:deploy       # migrations, com os 15 canis e a diária inicial
+npm run prisma:seed         # opcional: dados de exemplo e o login definido no .env
 npm run start:dev            # http://localhost:3333
 
 # Front, terminal 2
@@ -142,7 +143,7 @@ O rascunho recebido guarda dono, pets e estadia em um único registro:
 | Campo | O que esconde | No modelo novo |
 |---|---|---|
 | `nome_do_dono`, `telefone_dono` | Dono copiado em cada reserva, reconhecido só pelo nome | `owners`, referenciado por `owner_id` |
-| `nome_do_pet`, `raca_do_pet` | Dois animais num texto, sem espécie | uma linha por animal em `pets`, com `species` |
+| `nome_do_pet`, `raca_do_pet` | Dois animais num texto, sem espécie | uma linha por animal em `pets`, com a espécie (`species`) |
 | `data_entrada`, `data_saida` | Sem validação; não diz se a saída é cobrada | `DATE` com `[entrada, saída)`: R$ 350 ÷ 5 noites = R$ 70 |
 | `numero_do_canil` | Número solto: aceita canil inexistente e reserva dupla | `kennels` + `EXCLUDE` contra sobreposição |
 | `valor_total_pago` | Mistura preço com pagamento, sem a diária, em float | `daily_rate`, `nights`, `total_amount` em `NUMERIC` |
@@ -168,17 +169,23 @@ erDiagram
     kennels ||--o{ reservations : "ocupado por"
     reservations ||--|{ reservation_pets : "hospeda"
     pets ||--o{ reservation_pets : "participa"
+    species ||--o{ pets : "classifica"
 
     owners {
         uuid id PK
         varchar name
         varchar phone "só dígitos"
     }
+    species {
+        uuid id PK
+        varchar name "único"
+        boolean can_share_kennel
+    }
     pets {
         uuid id PK
         uuid owner_id FK
+        uuid species_id FK
         varchar name
-        enum species "DOG | CAT | OTHER"
         varchar breed "opcional"
     }
     health_records {
@@ -241,10 +248,10 @@ Todas as regras, assunto por assunto: [`docs/requisitos.md`](docs/requisitos.md)
 | Tela | O que faz |
 |---|---|
 | **Painel** | Entradas e saídas do dia e ocupação dos canis |
-| **Tutores** | Lista com busca, cadastro, edição e pets de cada tutor |
-| **Pets** | Lista com busca e filtro por espécie; ficha com histórico médico e hospedagens |
-| **Nova reserva** | Tutor → pets → período → canis livres e valor → confirmar |
-| **Reservas** | Filtros por período, tutor, pet e status; cancelamento |
+| **Tutores** | Lista com busca, cadastro em duas etapas (tutor e os pets dele), edição e pets de cada tutor; telefone abre o WhatsApp |
+| **Pets** | Lista com busca e filtro por espécie; ficha com histórico médico e hospedagens; espécie nova cadastrada no próprio formulário |
+| **Nova reserva** | Tutor (com atalho para cadastrar) → pets → período → canis livres e valor → confirmar |
+| **Reservas** | Filtros por período, tutor, pet, entrada, saída e status; canil com link para o quadro; cancelamento |
 | **Configurações** | Diária atual e histórico; ativar e desativar canis |
 
 ## 🧪 Testes

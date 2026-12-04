@@ -104,17 +104,23 @@ erDiagram
     kennels ||--o{ reservations : "ocupado por"
     reservations ||--|{ reservation_pets : "hospeda"
     pets ||--o{ reservation_pets : "participa"
+    species ||--o{ pets : "classifica"
 
     owners {
         uuid id PK
         varchar name
         varchar phone "só dígitos"
     }
+    species {
+        uuid id PK
+        varchar name "único"
+        boolean can_share_kennel
+    }
     pets {
         uuid id PK
         uuid owner_id FK
+        uuid species_id FK
         varchar name
-        enum species "DOG | CAT | OTHER"
         varchar breed "opcional"
     }
     health_records {
@@ -188,7 +194,8 @@ erDiagram
 | Tabela | Papel | Decisões |
 |---|---|---|
 | `owners` | Tutor (dono) | Contato em um único lugar. Telefone normalizado para dígitos, para "(11) 99999-9999" e "11999999999" serem o mesmo número. |
-| `pets` | Cada animal | Espécie em enum (a regra do canil depende dela). Raça opcional, porque "outros animais" podem não ter. `ON DELETE RESTRICT` para o tutor: tutor com pets não é apagado. |
+| `species` | Espécies | Tabela, para a recepção cadastrar espécies novas (coelho, calopsita…). `can_share_kennel` diz quem divide canil: só Cachorro. O gatilho de `reservation_pets` lê essa coluna. |
+| `pets` | Cada animal | Espécie por FK para `species` (a regra do canil depende dela). Raça opcional, porque "outros animais" podem não ter. `ON DELETE RESTRICT` para o tutor: tutor com pets não é apagado. |
 | `health_records` | Histórico médico | Por pet, com tipo e data. `ON DELETE RESTRICT`: o histórico nunca some junto com outro registro. |
 | `kennels` | Os 15 canis | Criados por uma migration; `CHECK (number BETWEEN 1 AND 15)`. Canil inativo não recebe reservas. |
 | `daily_rates` | Histórico da diária | Alterar a diária insere um novo valor (o atual é o mais recente). O histórico permite auditar quando o preço mudou. |
