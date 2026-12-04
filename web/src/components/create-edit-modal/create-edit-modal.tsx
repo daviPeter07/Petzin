@@ -10,9 +10,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Stepper } from '@/components/stepper/stepper';
 import { cn } from '@/lib/utils';
 import {
+  BACK_LABEL,
   CANCEL_LABEL,
+  NEXT_LABEL,
   COLUMNS_CLASSES,
   PENDING_LABEL,
   SIZE_CLASSES,
@@ -33,8 +36,11 @@ export function CreateEditModal({
   onSubmit,
   size = 'md',
   columns = 1,
+  steps,
   children,
 }: CreateEditModalProps) {
+  const isLastStep = !steps || steps.current === steps.titles.length - 1;
+  const isFirstStep = !steps || steps.current === 0;
   const changeOpen = (next: boolean) => {
     if (!isSubmitting) onOpenChange(next);
   };
@@ -52,10 +58,17 @@ export function CreateEditModal({
           onSubmit={onSubmit}
           className="flex max-h-[calc(100dvh-2rem)] flex-col"
         >
-          <DialogHeader className="from-primary/10 to-background border-b bg-linear-to-b px-6 pt-6 pb-4">
+          <DialogHeader className="border-b px-6 pt-6 pb-4">
             <DialogTitle className="font-heading text-lg">{title}</DialogTitle>
             {description && (
               <DialogDescription>{description}</DialogDescription>
+            )}
+            {steps && (
+              <Stepper
+                steps={steps.titles}
+                current={steps.current}
+                className="pt-2"
+              />
             )}
           </DialogHeader>
 
@@ -70,15 +83,19 @@ export function CreateEditModal({
             <Button
               type="button"
               variant="outline"
-              onClick={() => changeOpen(false)}
+              onClick={() =>
+                isFirstStep ? changeOpen(false) : steps?.onBack()
+              }
               disabled={isSubmitting}
             >
-              {CANCEL_LABEL}
+              {isFirstStep ? CANCEL_LABEL : BACK_LABEL}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting
                 ? PENDING_LABEL
-                : (submitLabel ?? SUBMIT_LABELS[mode])}
+                : isLastStep
+                  ? (submitLabel ?? SUBMIT_LABELS[mode])
+                  : NEXT_LABEL}
             </Button>
           </DialogFooter>
         </form>

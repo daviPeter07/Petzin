@@ -1,5 +1,6 @@
 'use client';
 
+import { RequiredMark } from './required-mark';
 import {
   useController,
   type Control,
@@ -19,6 +20,8 @@ type MoneyFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: Path<T>;
   label: string;
+  /** Shows the red asterisk; validation stays in the form's schema. */
+  required?: boolean;
   description?: string;
 };
 
@@ -27,6 +30,7 @@ export function MoneyField<T extends FieldValues>({
   control,
   name,
   label,
+  required = false,
   description,
 }: MoneyFieldProps<T>) {
   const { field, fieldState } = useController({ control, name });
@@ -34,7 +38,10 @@ export function MoneyField<T extends FieldValues>({
 
   return (
     <Field data-invalid={fieldState.invalid}>
-      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+      <FieldLabel htmlFor={inputId}>
+        {label}
+        {required && <RequiredMark />}
+      </FieldLabel>
       <Input
         {...field}
         id={inputId}

@@ -7,6 +7,8 @@ export const SUBMIT_LABELS: Record<ModalMode, string> = {
 
 export const PENDING_LABEL = 'Salvando…';
 export const CANCEL_LABEL = 'Cancelar';
+export const NEXT_LABEL = 'Próximo';
+export const BACK_LABEL = 'Voltar';
 
 export const SIZE_CLASSES: Record<ModalSize, string> = {
   sm: 'sm:max-w-md',

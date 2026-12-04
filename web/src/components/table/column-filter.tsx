@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 
 export type ColumnFilterConfig =
   | { key: string; type: 'text'; placeholder?: string }
+  | { key: string; type: 'date' }
   | {
       key: string;
       type: 'select';
@@ -71,6 +72,23 @@ export function ColumnFilter({
           ))}
         </SelectContent>
       </Select>
+    );
+  }
+
+  if (config.type === 'date') {
+    return (
+      <Input
+        type="date"
+        aria-label={`Filtrar por ${label.toLowerCase()}`}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(
+          'font-normal',
+          variant === 'underline' &&
+            'h-7 rounded-none border-0 border-b bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent',
+          className,
+        )}
+      />
     );
   }
 

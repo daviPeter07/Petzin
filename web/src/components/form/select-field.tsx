@@ -6,6 +6,7 @@ import {
   type FieldValues,
   type Path,
 } from 'react-hook-form';
+import { RequiredMark } from './required-mark';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
   Select,
@@ -19,6 +20,8 @@ type SelectFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: Path<T>;
   label: string;
+  /** Shows the red asterisk; validation stays in the form's schema. */
+  required?: boolean;
   placeholder: string;
   options: readonly { value: string; label: string }[];
   disabled?: boolean;
@@ -28,6 +31,7 @@ export function SelectField<T extends FieldValues>({
   control,
   name,
   label,
+  required = false,
   placeholder,
   options,
   disabled,
@@ -40,7 +44,10 @@ export function SelectField<T extends FieldValues>({
 
   return (
     <Field data-invalid={fieldState.invalid}>
-      <FieldLabel htmlFor={triggerId}>{label}</FieldLabel>
+      <FieldLabel htmlFor={triggerId}>
+        {label}
+        {required && <RequiredMark />}
+      </FieldLabel>
       <Select
         items={options}
         value={value || null}

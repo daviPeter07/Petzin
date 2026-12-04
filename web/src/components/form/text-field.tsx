@@ -1,5 +1,6 @@
 'use client';
 
+import { RequiredMark } from './required-mark';
 import type { ComponentProps } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -22,6 +23,10 @@ type TextFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: Path<T>;
   label: string;
+  /** Shows the red asterisk; validation stays in the form's schema. */
+  required?: boolean;
+  /** Label only for screen readers, when a header above already names the column. */
+  hideLabel?: boolean;
   description?: string;
   icon?: LucideIcon;
   onVisibilityChange?: (visible: boolean) => void;
@@ -31,6 +36,8 @@ export function TextField<T extends FieldValues>({
   control,
   name,
   label,
+  required = false,
+  hideLabel = false,
   description,
   icon: Icon,
   onVisibilityChange,
@@ -52,7 +59,10 @@ export function TextField<T extends FieldValues>({
 
   return (
     <Field data-invalid={fieldState.invalid}>
-      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+      <FieldLabel htmlFor={inputId} className={cn(hideLabel && 'sr-only')}>
+        {label}
+        {required && <RequiredMark />}
+      </FieldLabel>
       <div className="relative">
         {Icon && (
           <Icon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2" />
