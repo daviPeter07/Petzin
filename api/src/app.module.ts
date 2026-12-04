@@ -7,8 +7,10 @@ import { appConfig } from './config/app.config';
 import { validateEnv } from './config/env.validation';
 import { AuthModule } from './modules/v1/auth/auth.module';
 import { JwtAuthGuard } from './modules/v1/auth/guards/jwt-auth.guard';
+import { DailyRatesModule } from './modules/v1/daily-rates/daily-rates.module';
 import { HealthModule } from './modules/v1/health/health.module';
 import { HealthRecordsModule } from './modules/v1/health-records/health-records.module';
+import { KennelsModule } from './modules/v1/kennels/kennels.module';
 import { OwnersModule } from './modules/v1/owners/owners.module';
 import { PetsModule } from './modules/v1/pets/pets.module';
 import { ReservationsModule } from './modules/v1/reservations/reservations.module';
@@ -30,6 +32,8 @@ import { StorageModule } from './storage/storage.module';
     PetsModule,
     HealthRecordsModule,
     ReservationsModule,
+    KennelsModule,
+    DailyRatesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

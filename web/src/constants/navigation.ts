@@ -2,6 +2,7 @@ import {
   CalendarDaysIcon,
   DogIcon,
   GripIcon,
+  HouseIcon,
   LayoutDashboardIcon,
   SettingsIcon,
   UsersIcon,
@@ -61,13 +62,22 @@ export const navigation: NavigationItem[] = [
     shortcut: '4',
   },
   {
+    key: 'kennels',
+    title: 'Canis',
+    href: '/kennels',
+    icon: HouseIcon,
+    description: 'Quem está em cada canil hoje e quais estão ativos.',
+    group: 'hotel',
+    shortcut: '5',
+  },
+  {
     key: 'settings',
     title: 'Configurações',
     href: '/settings',
     icon: SettingsIcon,
-    description: 'Diária atual e canis ativos.',
+    description: 'Diária do hotel e histórico de valores.',
     group: 'hotel',
-    shortcut: '5',
+    shortcut: '6',
   },
 ];
 

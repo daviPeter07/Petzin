@@ -24,7 +24,7 @@ describe('groupNavigation', () => {
     ).toEqual([
       [undefined, ['dashboard', 'reservations']],
       ['registrations', ['owners', 'pets']],
-      ['hotel', ['settings']],
+      ['hotel', ['kennels', 'settings']],
     ]);
   });
 });

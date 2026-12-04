@@ -75,6 +75,7 @@ export function ServerTable<T extends { id: string }>({
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const showActions = Boolean(onView || onEdit || onDelete);
   const filterColumns = columns.filter((column) => column.filter);
+  const hasFilters = filterColumns.length > 0 || Boolean(toolbar);
   const columnCount = columns.length + (showActions ? 1 : 0);
 
   const actionsFor = (row: T, className?: string) => (
@@ -111,12 +112,22 @@ export function ServerTable<T extends { id: string }>({
 
   return (
     <section aria-label={title} className="space-y-4">
-      <div className="hidden items-center justify-end gap-2 md:flex">
+      <div
+        className={cn(
+          'hidden items-center justify-end gap-2',
+          hasFilters && 'md:flex',
+        )}
+      >
         {clearFiltersButton}
         {toolbar}
       </div>
 
-      <div className="flex items-center justify-between gap-3 md:hidden">
+      <div
+        className={cn(
+          'flex items-center justify-between gap-3 md:hidden',
+          !hasFilters && 'hidden',
+        )}
+      >
         <p className="text-muted-foreground text-sm">
           {state.hasActiveFilters ? 'Filtros aplicados' : 'Sem filtros'}
         </p>
