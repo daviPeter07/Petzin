@@ -18,3 +18,69 @@ model User {
 
   @@map("users")
 }
+
+enum PetSpecies {
+  DOG
+  CAT
+  OTHER
+
+  @@map("pet_species")
+}
+
+enum HealthRecordType {
+  VACCINE
+  CONSULTATION
+  MEDICATION
+  ALLERGY
+  NOTE
+
+  @@map("health_record_type")
+}
+
+model Owner {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(120)
+  /// Digits only (10 to 13), so "(92) 99123-4567" and "92991234567" are the same number.
+  phone     String   @db.VarChar(13)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  pets Pet[]
+
+  @@index([name])
+  @@index([phone])
+  @@map("owners")
+}
+
+model Pet {
+  id        String     @id @default(uuid()) @db.Uuid
+  ownerId   String     @map("owner_id") @db.Uuid
+  name      String     @db.VarChar(80)
+  species   PetSpecies
+  breed     String?    @db.VarChar(80)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner         Owner          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  healthRecords HealthRecord[]
+
+  /// Target of the composite FK that keeps a reservation's pets with the reservation's owner.
+  @@unique([id, ownerId])
+  @@index([ownerId])
+  @@index([name])
+  @@map("pets")
+}
+
+model HealthRecord {
+  id          String           @id @default(uuid()) @db.Uuid
+  petId       String           @map("pet_id") @db.Uuid
+  type        HealthRecordType
+  recordedOn  DateTime         @map("recorded_on") @db.Date
+  description String           @db.VarChar(500)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Restrict)
+
+  @@index([petId, recordedOn(sort: Desc)])
+  @@map("health_records")
+}

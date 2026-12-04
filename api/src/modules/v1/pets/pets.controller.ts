@@ -1,0 +1,114 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import { ErrorResponseDto } from '@/common/dto/error-response.dto';
+import { SWAGGER_BEARER_AUTH } from '@/utils/constants/app.constants';
+import { CreatePetDto } from './dtos/create-pet.dto';
+import { ListPetsQueryDto } from './dtos/list-pets-query.dto';
+import { UpdatePetDto } from './dtos/update-pet.dto';
+import { PetsService } from './pets.service';
+
+const PET_EXAMPLE = {
+  id: '0b0f3b4e-2f7d-4d9e-8f9c-0a6a7f5c2d11',
+  name: 'Rex',
+  species: 'DOG',
+  breed: 'Labrador',
+  owner: { id: '…', name: 'Carlos Almeida', phone: '92991234567' },
+  createdAt: '2026-12-04T13:00:00.000Z',
+};
+
+@ApiTags('Pets')
+@ApiBearerAuth(SWAGGER_BEARER_AUTH)
+@Controller('pets')
+export class PetsController {
+  constructor(private readonly petsService: PetsService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'Listar pets',
+    description:
+      'Busca pelo nome do pet ou do tutor; filtros por espécie e tutor.',
+  })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        data: [PET_EXAMPLE],
+        meta: { currentPage: 1, lastPage: 1, perPage: 10, total: 1 },
+      },
+    },
+  })
+  list(@Query() query: ListPetsQueryDto) {
+    return this.petsService.list(query);
+  }
+
+  @Get('summary')
+  @ApiOperation({ summary: 'Indicadores dos pets, por espécie' })
+  @ApiOkResponse({
+    schema: {
+      example: { total: 16, bySpecies: { DOG: 10, CAT: 4, OTHER: 2 } },
+    },
+  })
+  summary() {
+    return this.petsService.summary();
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Pet com tutor' })
+  @ApiOkResponse({ schema: { example: PET_EXAMPLE } })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.petsService.findOne(id);
+  }
+
+  @Post()
+  @ApiOperation({ summary: 'Cadastrar pet' })
+  @ApiCreatedResponse({ schema: { example: PET_EXAMPLE } })
+  @ApiNotFoundResponse({
+    description: 'Tutor não encontrado.',
+    type: ErrorResponseDto,
+  })
+  create(@Body() dto: CreatePetDto) {
+    return this.petsService.create(dto);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Atualizar pet' })
+  @ApiOkResponse({ schema: { example: PET_EXAMPLE } })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePetDto) {
+    return this.petsService.update(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Excluir pet sem histórico' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({
+    description: 'PET_HAS_HEALTH_RECORDS',
+    type: ErrorResponseDto,
+  })
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.petsService.remove(id);
+  }
+}
