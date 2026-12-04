@@ -10,8 +10,10 @@ import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
 import { ERROR_CODES } from '@/utils/constants/error-codes.constants';
 import {
+  getPostgresErrorCode,
   getUniqueConstraintFields,
   isPrismaKnownError,
+  POSTGRES_ERROR,
   PRISMA_ERROR,
 } from '@/utils/helpers/prisma-error.helper';
 import { ErrorResponseDto } from '@/common/dto/error-response.dto';
@@ -90,6 +92,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       return this.fromHttpException(exception);
     }
 
+    const postgresError = this.fromPostgresError(exception);
+    if (postgresError) return postgresError;
+
     if (isPrismaKnownError(exception)) {
       return this.fromPrismaError(exception) ?? INTERNAL_ERROR;
     }
@@ -117,6 +122,34 @@ export class HttpExceptionFilter implements ExceptionFilter {
       code: CODE_BY_HTTP_STATUS[statusCode] ?? HttpStatus[statusCode],
       message: MESSAGE_BY_HTTP_STATUS[statusCode] ?? exception.message,
     };
+  }
+
+  // The application checks these rules first; reaching the database means a race or a bug.
+  private fromPostgresError(exception: unknown): ErrorBody | undefined {
+    switch (getPostgresErrorCode(exception)) {
+      case POSTGRES_ERROR.EXCLUSION_VIOLATION:
+        return {
+          statusCode: HttpStatus.CONFLICT,
+          code: ERROR_CODES.SCHEDULE_CONFLICT,
+          message:
+            'A agenda mudou enquanto a reserva era feita. Confira a disponibilidade e tente de novo.',
+        };
+      case POSTGRES_ERROR.CHECK_VIOLATION:
+        return {
+          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+          code: ERROR_CODES.DATA_RULE_VIOLATION,
+          message: 'Os dados ferem uma regra do hotel.',
+        };
+      case POSTGRES_ERROR.LOCK_NOT_AVAILABLE:
+        return {
+          statusCode: HttpStatus.CONFLICT,
+          code: ERROR_CODES.SCHEDULE_BUSY,
+          message:
+            'A agenda está ocupada com outra reserva. Tente de novo em instantes.',
+        };
+      default:
+        return undefined;
+    }
   }
 
   private fromPrismaError(

@@ -53,9 +53,8 @@ cd api
 cp .env.example .env              # 1. variáveis de ambiente
 npm install                       # 2. dependências
 docker compose up -d db minio     # 3. PostgreSQL (5432) e MinIO (9000, console 9001)
-npm run prisma:deploy             # 4. aplica as migrations
-npm run prisma:seed               # 5. 15 canis + diária inicial
-npm run start:dev                 # 6. API em http://localhost:3333 com hot reload
+npm run prisma:deploy             # 4. aplica as migrations (inclui os 15 canis e a diária inicial)
+npm run start:dev                 # 5. API em http://localhost:3333 com hot reload
 ```
 
 > Se a porta 5432 já estiver em uso, troque `POSTGRES_PORT` e a porta da `DATABASE_URL` no `.env`.
@@ -95,7 +94,6 @@ Em produção, gere os segredos com `openssl rand -hex 32`.
 | `npm run build` / `npm run start:prod` | Build e execução de produção |
 | `npm run prisma:migrate -- --name <nome>` | Cria e aplica uma migration (desenvolvimento) |
 | `npm run prisma:deploy` | Aplica migrations pendentes |
-| `npm run prisma:seed` | Seed idempotente (canis e diária) |
 | `npm run prisma:generate` | Gera o Prisma Client |
 | `npm run prisma:studio` | Interface visual do banco |
 | `npm test` | Testes de unidade |
@@ -139,8 +137,7 @@ contra um PostgreSQL real e rodam em série; cada suíte limpa as tabelas que us
 api/
 ├── prisma/
 │   ├── schema.prisma
-│   ├── migrations/              migrations versionadas (inclui SQL escrito à mão)
-│   └── seed.ts                  15 canis + diária inicial
+│   └── migrations/              migrations versionadas (SQL escrito à mão e os 15 canis + diária inicial)
 ├── src/
 │   ├── main.ts
 │   ├── app.module.ts
@@ -214,7 +211,6 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 | `DELETE` | `/pets/:id` | Remove pet sem histórico médico (`204`; `409 PET_HAS_HEALTH_RECORDS`); com o módulo de reservas, também sem hospedagens (`409 PET_HAS_RESERVATIONS`) |
 | `PUT` | `/pets/:id/photo` | Envia ou troca a foto (`multipart`, campo `photo`; JPG, PNG ou WebP até 5 MB → 800×800 WebP; `413`, `422 PET_PHOTO_UNSUPPORTED`) |
 | `DELETE` | `/pets/:id/photo` | Remove a foto (`204`) |
-| `GET` | `/pets/:id/reservations` | Hospedagens do pet |
 | `GET` | `/pets/:id/health-records?type=` | **Histórico médico do pet**, mais recente primeiro |
 | `POST` | `/pets/:id/health-records` | Registra vacina, consulta, medicação, alergia ou observação (`type`, `recordedOn`, `description`; data futura é `422 HEALTH_RECORD_IN_FUTURE`) |
 | `DELETE` | `/pets/:id/health-records/:recordId` | Remove um registro lançado por engano (`204`) |
@@ -234,7 +230,8 @@ Prefixo: `/api/v1`. Listagens aceitam `page`, `perPage`, `search`, `sort` e `ord
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/reservations?from=&to=&ownerId=&petId=&status=` | Lista reservas |
+| `GET` | `/reservations?search=&status=&from=&to=&ownerId=&petId=&sort=code\|checkIn\|total` | Lista reservas (`search` por tutor, pet ou número; `status` CONFIRMED, IN_PROGRESS, COMPLETED ou CANCELLED, calculado no fuso do hotel; `from`/`to` pegam estadias que tocam o período) |
+| `GET` | `/reservations/summary?from=` | Indicadores: reservas e receita do período, pets hospedados hoje, entradas e saídas do dia |
 | `GET` | `/reservations/:id` | Detalhe da reserva |
 | `POST` | `/reservations` | Cria reserva |
 | `PATCH` | `/reservations/:id/cancel` | Cancela (só antes da entrada) |

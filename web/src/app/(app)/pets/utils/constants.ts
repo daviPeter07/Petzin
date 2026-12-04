@@ -48,6 +48,3 @@ export const HEALTH_RECORD_FORM_FIELDS = [
   'recordedOn',
   'description',
 ] as const;
-
-/** The owner select loads them all, sorted by name; enough for a single hotel's front desk. */
-export const OWNER_OPTIONS_LIMIT = 100;

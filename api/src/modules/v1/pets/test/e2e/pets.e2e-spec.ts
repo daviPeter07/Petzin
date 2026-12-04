@@ -1,4 +1,5 @@
 import { createAccessToken } from '@/common/test/helpers/auth-token';
+import { cleanDatabase } from '@/common/test/helpers/clean-database';
 import { createTestApp, TestApp } from '@/common/test/helpers/create-test-app';
 import {
   shiftDate,
@@ -22,9 +23,7 @@ describe('Pets e histórico médico (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await testApp.prisma.healthRecord.deleteMany();
-    await testApp.prisma.pet.deleteMany();
-    await testApp.prisma.owner.deleteMany();
+    await cleanDatabase(testApp);
     const { body } = await api('post', '/owners').send({
       name: 'Carlos Almeida',
       phone: '11999999999',

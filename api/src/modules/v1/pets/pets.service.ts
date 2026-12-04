@@ -86,8 +86,19 @@ export class PetsService {
   }
 
   async update(id: string, dto: UpdatePetDto): Promise<PetResponse> {
-    await this.ensureExists(id);
-    if (dto.ownerId) await this.ensureOwnerExists(dto.ownerId);
+    const current = await this.prisma.pet.findUnique({
+      where: { id },
+      select: { ownerId: true },
+    });
+    if (!current) throw new ResourceNotFoundException(RESOURCE, id);
+    if (dto.ownerId && dto.ownerId !== current.ownerId) {
+      await this.ensureOwnerExists(dto.ownerId);
+      // Past stays belong to the owner who booked them.
+      await this.ensureWithoutReservations(
+        id,
+        'Este pet tem reservas no nome do tutor atual e não pode ser transferido.',
+      );
+    }
 
     const pet = await this.prisma.pet.update({
       where: { id },
@@ -104,6 +115,10 @@ export class PetsService {
 
   async remove(id: string): Promise<void> {
     await this.ensureExists(id);
+    await this.ensureWithoutReservations(
+      id,
+      'Este pet tem reservas no histórico e não pode ser excluído.',
+    );
 
     const healthRecords = await this.prisma.healthRecord.count({
       where: { petId: id },
@@ -170,6 +185,19 @@ export class PetsService {
       select: { id: true },
     });
     if (!pet) throw new ResourceNotFoundException(RESOURCE, id);
+  }
+
+  private async ensureWithoutReservations(id: string, message: string) {
+    const reservations = await this.prisma.reservationPet.count({
+      where: { petId: id },
+    });
+    if (reservations > 0) {
+      throw new StateConflictException(
+        PET_ERROR_CODES.PET_HAS_RESERVATIONS,
+        message,
+        { reservations },
+      );
+    }
   }
 
   private async ensureOwnerExists(ownerId: string) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { OwnerPayload } from '@/schemas/owner';
 import { ownersService } from '@/services/owners';
 import { petsQueryKey } from './use-pets';
@@ -44,4 +44,25 @@ export function useDeleteOwner() {
     // The deleted record's own page is leaving; refetching it would only flash a 404.
     onSuccess: (_, id) => invalidate(id),
   });
+}
+
+/** The owner select loads them all, sorted by name; enough for a single hotel's front desk. */
+const OWNER_OPTIONS_PARAMS = {
+  perPage: 100,
+  sort: 'name',
+  order: 'asc',
+} as const;
+
+export function useOwnerOptions() {
+  const query = useQuery({
+    queryKey: [...ownersQueryKey, 'list', OWNER_OPTIONS_PARAMS],
+    queryFn: ({ signal }) => ownersService.list(OWNER_OPTIONS_PARAMS, signal),
+  });
+  return {
+    options: (query.data?.data ?? []).map((owner) => ({
+      value: owner.id,
+      label: owner.name,
+    })),
+    isPending: query.isPending,
+  };
 }

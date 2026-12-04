@@ -26,7 +26,7 @@ export function PetAvatar({
   const Icon = SPECIES_ICONS[species];
 
   return (
-    <Avatar className={cn('size-9', className)}>
+    <Avatar className={cn('size-9 after:rounded-[inherit]', className)}>
       {photoUrl && (
         <AvatarImage
           src={photoUrl}

@@ -1,4 +1,5 @@
 import { createAccessToken } from '@/common/test/helpers/auth-token';
+import { cleanDatabase } from '@/common/test/helpers/clean-database';
 import { createTestApp, TestApp } from '@/common/test/helpers/create-test-app';
 
 describe('Owners (e2e)', () => {
@@ -17,9 +18,7 @@ describe('Owners (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await testApp.prisma.healthRecord.deleteMany();
-    await testApp.prisma.pet.deleteMany();
-    await testApp.prisma.owner.deleteMany();
+    await cleanDatabase(testApp);
   });
 
   afterAll(() => testApp.close());

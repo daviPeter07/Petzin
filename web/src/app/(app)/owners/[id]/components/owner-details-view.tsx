@@ -13,6 +13,7 @@ import {
   DetailsSection,
 } from '@/components/details/details-page';
 import { PetAvatar } from '@/components/pet-avatar';
+import { StaysCard } from '@/components/stays-card';
 import { DetailsSkeleton } from '@/components/skeleton/page-skeletons';
 import { DeleteConfirmDialog } from '@/components/table/delete-confirm-dialog';
 import { Button } from '@/components/ui/button';
@@ -52,7 +53,7 @@ export function OwnerDetailsView({ id }: { id: string }) {
 
       <DetailsHeader
         title={`Detalhes de ${owner.name}`}
-        description="Dados de contato e pets do tutor."
+        description="Dados de contato, pets e reservas do tutor."
         actions={
           <>
             <Button variant="outline" onClick={() => setIsEditOpen(true)}>
@@ -124,6 +125,8 @@ export function OwnerDetailsView({ id }: { id: string }) {
           </ul>
         )}
       </DetailsCard>
+
+      <StaysCard title="Reservas" filter={{ ownerId: owner.id }} showPets />
 
       <OwnerFormModal
         open={isEditOpen}

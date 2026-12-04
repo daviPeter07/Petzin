@@ -54,7 +54,7 @@ A avaliação olha qualidade de código, modelagem, tratamento de exceções (da
 
 *No enunciado:* o hotel tem 15 canis.
 
-- Os 15 canis já existem quando o sistema sobe (seed) e não são criados nem apagados pela interface.
+- Os 15 canis já existem quando o sistema sobe (criados por uma migration) e não são criados nem apagados pela interface.
 - Um canil pode ser **desativado** (reforma, manutenção) e reativado. Canil inativo não recebe reservas.
 - **Não se desativa um canil com reserva em andamento ou futura** (`409`): os hóspedes já confirmados ficariam sem lugar.
 - O sistema **escolhe o canil sozinho** — o livre de menor número. A recepção não precisa saber qual está vago.
@@ -147,7 +147,7 @@ O enunciado não fala de usuários, mas um sistema com dados de clientes não po
 - **Datas como datas de calendário** (sem horário, sem bug de fuso) e dinheiro em decimal exato.
 - **Docker:** API e front sobem isolados, cada um com seu compose; o compose da raiz sobe tudo.
 - **Testes automatizados** das regras (unidade) e da API (e2e com banco real).
-- **Migrations versionadas** e seed idempotente.
+- **Migrations versionadas**, incluindo os dados iniciais (canis e diária).
 
 ## Ficou para depois
 

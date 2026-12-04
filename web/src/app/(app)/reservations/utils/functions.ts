@@ -1,0 +1,141 @@
+'use client';
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  BanknoteIcon,
+  CalendarCheckIcon,
+  HouseIcon,
+  LogInIcon,
+} from 'lucide-react';
+import type { SummaryCard } from '@/components/summary-cards';
+import type { Period } from '@/constants/period';
+import { petsQueryKey } from '@/hooks/use-pets';
+import { reservationsQueryKey } from '@/hooks/use-reservations';
+import type { TableState } from '@/hooks/use-table-state';
+import { todayInAppTimeZone } from '@/lib/app-timezone';
+import { formatCurrencyBR } from '@/lib/format';
+import type {
+  Reservation,
+  ReservationPayload,
+  ReservationsSummary,
+} from '@/schemas/reservation';
+import { petsService } from '@/services/pets';
+import { reservationsService } from '@/services/reservations';
+import {
+  isCalendarDate,
+  nightsBetween,
+  shiftDate,
+} from '@/utils/calendar-date';
+import { toListParams } from '@/utils/table';
+import type { ReservationFormValues } from './types';
+
+/** First day of the period: stays still in the hotel from then on count. Read when fetching, not on render. */
+const periodStart = (period: Period) =>
+  shiftDate(todayInAppTimeZone(), -Number(period));
+
+export function useReservationsPage(state: TableState, period: Period) {
+  const params = toListParams(state);
+  return useQuery({
+    queryKey: [...reservationsQueryKey, 'list', params, period],
+    queryFn: ({ signal }) =>
+      reservationsService.list(
+        { ...params, from: periodStart(period) },
+        signal,
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useReservationsSummary(period: Period) {
+  return useQuery({
+    queryKey: [...reservationsQueryKey, 'summary', period],
+    queryFn: ({ signal }) =>
+      reservationsService.summary(periodStart(period), signal),
+  });
+}
+
+export function useReservation(id: string) {
+  return useQuery({
+    queryKey: [...reservationsQueryKey, 'details', id],
+    queryFn: ({ signal }) => reservationsService.get(id, signal),
+    retry: false,
+  });
+}
+
+export function useOwnerPets(ownerId: string) {
+  const params = { ownerId, perPage: 100, sort: 'name', order: 'asc' } as const;
+  return useQuery({
+    queryKey: [...petsQueryKey, 'list', params],
+    queryFn: ({ signal }) => petsService.list(params, signal),
+    enabled: Boolean(ownerId),
+  });
+}
+
+/** Price and free kennels for the chosen dates, as soon as they make a valid stay. */
+export function useAvailability(checkIn: string, checkOut: string) {
+  const ready =
+    isCalendarDate(checkIn) &&
+    isCalendarDate(checkOut) &&
+    nightsBetween(checkIn, checkOut) > 0;
+  return useQuery({
+    queryKey: [...reservationsQueryKey, 'availability', checkIn, checkOut],
+    queryFn: ({ signal }) =>
+      reservationsService.availability(checkIn, checkOut, signal),
+    enabled: ready,
+    retry: false,
+  });
+}
+
+export function reservationSummaryCards(
+  summary?: ReservationsSummary,
+): SummaryCard[] {
+  return [
+    {
+      key: 'reservations',
+      label: 'Reservas no período',
+      value: String(summary?.reservations ?? 0),
+      icon: CalendarCheckIcon,
+    },
+    {
+      key: 'hosted',
+      label: 'Pets hospedados agora',
+      value: String(summary?.hostedPets ?? 0),
+      icon: HouseIcon,
+      tone: 'highlight',
+    },
+    {
+      key: 'checkIns',
+      label: 'Entradas hoje',
+      value: String(summary?.checkInsToday ?? 0),
+      icon: LogInIcon,
+      tone: 'warning',
+    },
+    {
+      key: 'revenue',
+      label: 'Receita no período',
+      value: formatCurrencyBR(summary?.revenue ?? '0'),
+      icon: BanknoteIcon,
+    },
+  ];
+}
+
+export const EMPTY_RESERVATION: ReservationFormValues = {
+  ownerId: '',
+  petIds: [],
+  checkIn: '',
+  checkOut: '',
+};
+
+export function toReservationPayload(
+  values: ReservationFormValues,
+): ReservationPayload {
+  return { ...values };
+}
+
+export function reservationHref(id: string) {
+  return `/reservations/${id}`;
+}
+
+export function petNames(reservation: Pick<Reservation, 'pets'>) {
+  return reservation.pets.map((pet) => pet.name).join(' e ');
+}

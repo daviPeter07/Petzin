@@ -45,7 +45,8 @@ model Owner {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  pets Pet[]
+  pets         Pet[]
+  reservations Reservation[]
 
   @@index([name])
   @@index([phone])
@@ -63,8 +64,9 @@ model Pet {
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner         Owner          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  healthRecords HealthRecord[]
+  owner            Owner            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  healthRecords    HealthRecord[]
+  reservationStays ReservationPet[]
 
   /// Target of the composite FK that keeps a reservation's pets with the reservation's owner.
   @@unique([id, ownerId])
@@ -85,4 +87,82 @@ model HealthRecord {
 
   @@index([petId, recordedOn(sort: Desc)])
   @@map("health_records")
+}
+
+enum ReservationStatus {
+  CONFIRMED
+  CANCELLED
+
+  @@map("reservation_status")
+}
+
+model Kennel {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// 1 to 15, created by a migration; never created or deleted by the API.
+  number    Int      @unique @db.SmallInt
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  reservations Reservation[]
+
+  @@map("kennels")
+}
+
+/// Price history: the current rate is the latest row; reservations copy it.
+model DailyRate {
+  id        String   @id @default(uuid()) @db.Uuid
+  amount    Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt(sort: Desc)])
+  @@map("daily_rates")
+}
+
+model Reservation {
+  id          String            @id @default(uuid()) @db.Uuid
+  /// Short number shown to people ("Reserva #14").
+  code        Int               @unique @default(autoincrement())
+  ownerId     String            @map("owner_id") @db.Uuid
+  kennelId    String            @map("kennel_id") @db.Uuid
+  checkIn     DateTime          @map("check_in") @db.Date
+  checkOut    DateTime          @map("check_out") @db.Date
+  nights      Int
+  dailyRate   Decimal           @map("daily_rate") @db.Decimal(10, 2)
+  totalAmount Decimal           @map("total_amount") @db.Decimal(10, 2)
+  status      ReservationStatus @default(CONFIRMED)
+  cancelledAt DateTime?         @map("cancelled_at") @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner  Owner            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  kennel Kennel           @relation(fields: [kennelId], references: [id], onDelete: Restrict)
+  pets   ReservationPet[]
+
+  /// Target of reservation_pets' composite FK: the pets' copy of owner, dates and status follows the reservation.
+  @@unique([id, ownerId, checkIn, checkOut, status])
+  @@index([ownerId])
+  @@index([kennelId, checkIn, checkOut])
+  @@index([checkIn, checkOut])
+  @@map("reservations")
+}
+
+/// Which pets stay in a reservation. Owner, dates and status are copies kept in sync by
+/// the composite FK (ON UPDATE CASCADE), so the database itself can refuse a pet in two stays.
+model ReservationPet {
+  reservationId String            @map("reservation_id") @db.Uuid
+  petId         String            @map("pet_id") @db.Uuid
+  ownerId       String            @map("owner_id") @db.Uuid
+  slot          Int               @db.SmallInt
+  checkIn       DateTime          @map("check_in") @db.Date
+  checkOut      DateTime          @map("check_out") @db.Date
+  status        ReservationStatus
+
+  reservation Reservation @relation(fields: [reservationId, ownerId, checkIn, checkOut, status], references: [id, ownerId, checkIn, checkOut, status], onDelete: Restrict, onUpdate: Cascade)
+  pet         Pet         @relation(fields: [petId, ownerId], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([reservationId, petId])
+  @@unique([reservationId, slot])
+  @@index([petId, checkIn, checkOut])
+  @@map("reservation_pets")
 }
