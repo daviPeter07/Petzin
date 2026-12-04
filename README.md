@@ -28,24 +28,40 @@ nem quando duas pessoas reservam ao mesmo tempo.
 
 ## 🧱 Stack
 
-- **PostgreSQL 17:** a regra mais importante do hotel, nunca dois pets no mesmo canil ao mesmo tempo, vira
-  `EXCLUDE USING gist` com `daterange`, valendo até para quem escreve direto no banco. Dinheiro em `NUMERIC`.
-- **Prisma 6:** migrations versionadas e tipos gerados para o banco; onde o Prisma não alcança (`EXCLUDE`,
-  `CHECK`, triggers) a migration é SQL escrito à mão.
-- **NestJS 11:** módulos e injeção de dependência; pipe e filtro globais deixam a validação e o formato de erro
-  iguais em toda rota. Autenticação com Passport + JWT (access e refresh).
-- **MinIO + sharp:** as fotos dos pets passam pela API, que lê o formato do arquivo, corta e converte para
-  WebP 800×800 antes de gravar num armazenamento S3 próprio.
-- **Next.js 16:** as rotas `/api` do próprio Next guardam os tokens em cookie `httpOnly` e repassam as chamadas
-  para a API, então o navegador nunca vê o token.
+### Banco e API
+
+- **PostgreSQL 17:** a regra mais importante do hotel, nunca dois pets no mesmo canil ao mesmo tempo, vira uma
+  restrição do próprio banco (`EXCLUDE` com `daterange`), valendo até para quem escreve direto nele. Dinheiro em
+  `NUMERIC`, sem erro de arredondamento.
+- **Prisma 6:** o esquema do banco fica versionado em migrations, e os tipos gerados a partir dele chegam ao
+  código, então um campo renomeado quebra na compilação e não em produção.
+- **NestJS 11:** facilita o **monolito organizado**. Cada assunto (tutores, pets, reservas, canis…) é um módulo
+  com controller, service e testes, tudo no mesmo processo e no mesmo deploy, sem a complexidade de serviços
+  separados. Se um módulo crescer demais, já está isolado para ser separado depois. Pipe e filtro globais deixam a
+  validação e o formato de erro iguais em toda rota, e Passport + JWT cuidam do login (access e refresh).
+- **MinIO + sharp:** as fotos dos pets passam pela API, que confere o formato do arquivo, corta e converte para
+  WebP 800×800 antes de gravar num armazenamento compatível com S3.
+
+### Front-end
+
+- **Next.js 16:**
+  - **Cache sob controle:** dá para decidir, por tela e por dado, o que é guardado e o que é sempre buscado de
+    novo (Cache Components), sem carregar nem dado velho nem refazer chamada à toa.
+  - **Cookies e sessão:** as rotas `/api` do próprio Next guardam os tokens em cookie `httpOnly` e repassam as
+    chamadas para a API, então o navegador nunca vê o token.
+  - **Ecossistema:** roda sobre o React, com uma enorme variedade de bibliotecas prontas para formulários,
+    tabelas, gráficos e componentes.
 - **TanStack Query + nuqs:** cache das chamadas à API; página, ordenação e filtros das listagens ficam na URL,
-  então dá para recarregar e compartilhar o link de uma tabela filtrada.
+  então dá para recarregar e compartilhar o link de uma tabela já filtrada.
 - **React Hook Form + Zod, shadcn/ui, Tailwind 4, Recharts:** formulários com validação tipada, componentes
-  acessíveis para montar a tela e gráficos do painel.
-- **Jest + Supertest e Vitest + Testing Library:** a API é testada contra um PostgreSQL de verdade (inclusive
-  reservas simultâneas); o front, nos componentes e nas regras de tela.
-- **Docker Compose:** `docker compose up --build` sobe banco, armazenamento, API e front de uma vez, e cada
-  parte também sobe sozinha.
+  acessíveis para montar as telas e gráficos do painel.
+
+### Testes e infraestrutura
+
+- **Jest + Supertest** na API, contra um PostgreSQL de verdade (inclusive reservas simultâneas), e **Vitest +
+  Testing Library** no front, nos componentes e nas regras de tela.
+- **Docker Compose:** `docker compose up --build` sobe banco, armazenamento, API e front de uma vez, e cada parte
+  também sobe sozinha.
 
 ## 🚀 Como rodar
 
