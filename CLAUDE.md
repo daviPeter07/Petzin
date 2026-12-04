@@ -59,7 +59,8 @@ api/src/
 ```
 
 - `controller → service`, com o Prisma usado direto no service. Não há camada de repository.
-- Regras extensas (criar e cancelar reserva) ficam em `use-cases/` dentro do módulo.
+- Regras extensas (criar e cancelar reserva) ficam em `use-cases/` dentro do módulo; regras puras (período, grupo de pets) em `reservation.rules.ts`, testadas sem banco. Criar reserva roda numa transação com `pg_advisory_xact_lock` (`SCHEDULE_LOCK_KEY`) e `lock_timeout`; o status mostrado (`CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`) é calculado no fuso do hotel a partir do status gravado e das datas.
+- Os e2e limpam o banco com `common/test/helpers/clean-database.ts` (ordem das FKs; canis e diárias ficam).
 - Uma nova versão da API vai em `modules/v2/`.
 - Guard JWT global: toda rota é privada, exceto as marcadas com `@Public()`.
 - `AppValidationPipe` e `HttpExceptionFilter` são globais; toda resposta de erro tem `{ statusCode, code, message, details?, errors?, path, timestamp }`.
@@ -79,7 +80,7 @@ api/src/
 - Listagens: `components/table/server-table.tsx` (`<ServerTable />`): colunas com ordenação e filtro no cabeçalho, linhas zebradas, ações ver/editar/excluir (`table-actions.tsx`), cards e folha de filtros no celular, paginação no fim. Estado na URL com `hooks/use-table-state.ts`. KPIs acima da tabela com `components/summary-cards.tsx`.
 - Ver leva para `[id]/page.tsx` (com `loading.tsx` usando `DetailsSkeleton`), montada com `components/details/details-page.tsx` (`DetailsBackLink`, `DetailsHeader` com o título "Detalhes de …", `DetailsSection`/`DetailsField`, `DetailsCard`, `DetailsNotFound`) e `status-chip.tsx`. Excluir sempre passa por `components/table/delete-confirm-dialog.tsx`, que mostra o erro da API no próprio diálogo.
 - Criar e editar: `components/create-edit-modal/create-edit-modal.tsx` é a moldura (título, campos, erro da API, Cancelar/Criar); cada tela monta o seu `<entidade>-form-modal.tsx` com RHF + Zod dentro dela. Campos prontos em `components/form/` (`TextField`, `SelectField`, `PhoneField`, `TextareaField`).
-- Tutores, pets e histórico médico: `services/owners.ts`, `services/pets.ts`, `services/health-records.ts`; query keys e mutations em `hooks/use-owners.ts` e `hooks/use-pets.ts`; as queries de cada tela ficam no `utils/functions.ts` da rota (`useOwnersPage`, `usePet`…), com `toListParams` (`utils/table.ts`) levando o estado da URL para a API.
+- Tutores, pets, histórico médico e reservas: `services/owners.ts`, `services/pets.ts`, `services/health-records.ts`, `services/reservations.ts`; query keys e mutations em `hooks/use-owners.ts`, `hooks/use-pets.ts` e `hooks/use-reservations.ts`; `components/stays-card.tsx` lista as hospedagens de um tutor ou pet; as queries de cada tela ficam no `utils/functions.ts` da rota (`useOwnersPage`, `usePet`…), com `toListParams` (`utils/table.ts`) levando o estado da URL para a API.
 - Listagem na API: `PaginationQueryDto` (`common/dto/pagination-query.dto.ts`) + `pageArgs`/`toPaginated` (`utils/functions/paginate.function.ts`); `sort` é declarado no DTO de cada módulo. Datas de calendário com `@IsCalendarDate()` e `utils/functions/calendar-date.function.ts`. Exclusão responde `204`.
 - Navegação em `constants/navigation.ts` (telas, grupos, atalhos Alt+N). No desktop, sidebar (`components/layout/app-sidebar.tsx`); no celular não há sidebar, e sim o dock inferior (`components/layout/mobile-tab-bar/`), com o Painel no meio e o menu Mais com todas as telas. Tela nova entra só na lista.
 - Funções globais do front: `lib/format.ts` (`formatDateBR`, `formatDateTimeBR`, `formatCurrencyBR`), `lib/app-timezone.ts` (`todayInAppTimeZone`), `utils/form-fields.ts` (máscaras de telefone e dinheiro; `parseCurrencyInput` devolve string decimal), `utils/phone.ts`, `utils/search-text.ts`, `utils/validation.ts` + `constants/validation-messages.ts` (mensagens dos schemas Zod), `hooks/use-url-action.ts` (`?action=` abre modal).
@@ -104,7 +105,7 @@ api/src/
 
 ## Regras de negócio
 
-- 15 canis fixos, criados pelo seed. Canil pode ser desativado, exceto com reserva em andamento ou futura.
+- 15 canis fixos e a diária inicial (R$ 70,00), criados pela migration `reservations`. Canil pode ser desativado, exceto com reserva em andamento ou futura.
 - Uma reserva ocupa 1 canil com 1 ou 2 pets; 2 só se forem cachorros do mesmo tutor.
 - Diária por canil e por noite, intervalo `[entrada, saída)`; a diária vigente é copiada para a reserva.
 - Hotel lotado e pet em reservas sobrepostas são recusados na aplicação (transação + `pg_advisory_xact_lock` + `lock_timeout`) e no banco (`EXCLUDE`).

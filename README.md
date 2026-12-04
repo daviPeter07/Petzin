@@ -85,9 +85,8 @@ Precisa de Node.js 24+, pnpm (`corepack enable`) e Docker só para o banco.
 cd api
 cp .env.example .env
 npm install
-docker compose up -d db
-npm run prisma:deploy
-npm run prisma:seed
+docker compose up -d db minio
+npm run prisma:deploy       # migrations, com os 15 canis e a diária inicial
 npm run start:dev            # http://localhost:3333
 
 # Front, terminal 2

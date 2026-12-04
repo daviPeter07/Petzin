@@ -216,6 +216,6 @@ Página, filtros e ordenação das listagens ficam na URL (nuqs), então uma lis
 | `web/docker-compose.yml` | Front |
 | `docker-compose.yml` (raiz) | Tudo, por `include` dos dois |
 
-As imagens são multi-stage, rodam sem root e têm healthcheck. Ao subir, a API aplica as migrations pendentes
-e roda o seed (15 canis e a diária inicial), que pode rodar quantas vezes for sem duplicar nada.
+As imagens são multi-stage, rodam sem root e têm healthcheck. Ao subir, a API aplica as migrations pendentes;
+os 15 canis e a diária inicial vêm de uma delas, então existem em qualquer banco que esteja em dia.
 O front só sobe depois que a API responde saudável.

@@ -190,7 +190,7 @@ erDiagram
 | `owners` | Tutor (dono) | Contato em um único lugar. Telefone normalizado para dígitos, para "(11) 99999-9999" e "11999999999" serem o mesmo número. |
 | `pets` | Cada animal | Espécie em enum (a regra do canil depende dela). Raça opcional, porque "outros animais" podem não ter. `ON DELETE RESTRICT` para o tutor: tutor com pets não é apagado. |
 | `health_records` | Histórico médico | Por pet, com tipo e data. `ON DELETE RESTRICT`: o histórico nunca some junto com outro registro. |
-| `kennels` | Os 15 canis | Criados pelo seed; `CHECK (number BETWEEN 1 AND 15)`. Canil inativo não recebe reservas. |
+| `kennels` | Os 15 canis | Criados por uma migration; `CHECK (number BETWEEN 1 AND 15)`. Canil inativo não recebe reservas. |
 | `daily_rates` | Histórico da diária | Alterar a diária insere um novo valor (o atual é o mais recente). O histórico permite auditar quando o preço mudou. |
 | `reservations` | Estadia em **um** canil | Guarda a diária usada (`daily_rate`) e o total, para que mudar o preço não altere reservas existentes. `status` + `cancelled_at`: reserva nunca é apagada. |
 | `reservation_pets` | Quais pets estão na reserva | Tabela de associação (N:N). Carrega `owner_id` e o período da reserva para que o próprio banco valide as regras abaixo. |
