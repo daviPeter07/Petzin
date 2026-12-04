@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { PageHeader } from '@/components/layout/page-header';
+import { SettingsView } from './components/settings-view';
 
 export const metadata: Metadata = { title: 'Configurações' };
 
-export default function ReservationsPage() {
-  return <PageHeader title="Configurações" />;
+export default function SettingsPage() {
+  return <SettingsView />;
 }
