@@ -16,5 +16,13 @@
   "globalSetup": "<rootDir>/common/test/e2e/global-setup.ts",
   "setupFiles": [
     "<rootDir>/common/test/e2e/use-test-database.ts"
-  ]
+  ],
+  "collectCoverageFrom": [
+    "**/*.(t|j)s",
+    "!**/*.spec.ts",
+    "!**/*.e2e-spec.ts",
+    "!**/test/**",
+    "!**/*.d.ts"
+  ],
+  "coverageDirectory": "../coverage/e2e"
 }
